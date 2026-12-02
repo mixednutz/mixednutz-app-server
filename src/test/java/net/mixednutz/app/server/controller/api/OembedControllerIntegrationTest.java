@@ -27,6 +27,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import net.mixednutz.api.activitypub.client.ActivityPubClientManager;
 import net.mixednutz.app.server.NetworkInfoConfig;
+import net.mixednutz.app.server.SecurityConfig;
 import net.mixednutz.app.server.entity.OembedFilterAllowlist;
 import net.mixednutz.app.server.entity.Oembeds;
 import net.mixednutz.app.server.entity.User;
@@ -50,7 +51,8 @@ import net.mixednutz.app.server.security.LastonlineFilter;
 @WebMvcTest(value=OembedController.class)
 @Import({
 	ApiManagerImpl.class, NetworkInfoConfig.class, JournalEntityConverter.class,
-	Oembeds.class, ExternalContentManagerImpl.class, ThemoviedbApi.class})
+	Oembeds.class, ExternalContentManagerImpl.class, ThemoviedbApi.class,
+	SecurityConfig.class})
 @TestPropertySource(properties="themoviedb.apikey=test")
 public class OembedControllerIntegrationTest {
 	

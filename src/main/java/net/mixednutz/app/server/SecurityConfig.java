@@ -4,19 +4,22 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.builders.WebSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.web.configuration.WebSecurityConfigurerAdapter;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.security.web.authentication.rememberme.TokenBasedRememberMeServices;
+import org.springframework.security.web.context.NullSecurityContextRepository;
 import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.stereotype.Component;
@@ -32,8 +35,11 @@ import net.mixednutz.app.server.repository.UserProfileRepository;
 
 @EnableWebSecurity
 @EnableGlobalMethodSecurity(jsr250Enabled = true)
-public class SecurityConfig extends WebSecurityConfigurerAdapter {
-	
+public class SecurityConfig {
+
+	@Autowired
+	private AuthenticationConfiguration authenticationConfiguration;
+
 	@Value("${rememberMe.key}")
 	private String rememberMeKey;
 	
@@ -53,10 +59,15 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
 	UserProfileRepository userProfileRepository;
 	
 	
-	@Override
+	/**
+	 * The AuthenticationManager built from the providers registered in
+	 * {@link #configureGlobal(AuthenticationManagerBuilder)}. It is the parent of
+	 * the security filter chain's own manager, is used by the signed HTTP header
+	 * filter, and is injectable (e.g. UserEmailAddressController).
+	 */
 	@Bean
-	public AuthenticationManager authenticationManagerBean() throws Exception {
-		return super.authenticationManagerBean();
+	public AuthenticationManager authenticationManager() throws Exception {
+		return authenticationConfiguration.getAuthenticationManager();
 	}
 	
 	@Bean
@@ -80,8 +91,7 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
 	}
 	
 	@Autowired
-	@Override
-	protected void configure(AuthenticationManagerBuilder auth)
+	public void configureGlobal(AuthenticationManagerBuilder auth)
 			throws Exception {
 	    auth.authenticationProvider(daoProvider());
 	    auth.authenticationProvider(signedHttpHeaderProvider());
@@ -105,15 +115,42 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
 				authenticationManager());
 	}
 	
-	@Override
-    public void configure(WebSecurity web) throws Exception {
-        web
-            .ignoring()
-                .antMatchers("/css/**","/js/**","/images/**","/rss/**","/webjars/**");
-    }
-	
-	@Override
-    protected void configure(HttpSecurity http) throws Exception {
+	/**
+	 * RSS feeds are public syndication URLs: always render them as an anonymous
+	 * visitor, even when the browser has a session or remember-me cookie, so a
+	 * logged-in user never gets (or caches) a personalized feed. This chain is
+	 * checked before {@link #filterChain(HttpSecurity)}.
+	 * <p>
+	 * Static resources (/css, /js, /webjars, /img) go through the main chain,
+	 * which permits them, and keep the Cache-Control set in WebConfig.
+	 */
+	@Bean
+	@Order(1)
+	public SecurityFilterChain rssFilterChain(HttpSecurity http) throws Exception {
+		http
+			.antMatcher("/rss/**")
+			.authorizeRequests(authorize -> authorize.anyRequest().permitAll())
+			.securityContext(context -> context.securityContextRepository(new NullSecurityContextRepository()))
+			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+			.requestCache(cache -> cache.disable())
+			.csrf(csrf -> csrf.disable())
+			.headers(headers -> headers
+				.cacheControl(cacheControl -> cacheControl.disable())
+				.frameOptions(frameOptions -> frameOptions.disable()));
+		return http.build();
+	}
+
+	@Bean
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+		/*
+		 * Leave this chain's AuthenticationManager alone: rememberMe() adds its
+		 * RememberMeAuthenticationProvider to it, and its parent is the global
+		 * manager from configureGlobal() (DAO + signed HTTP header providers).
+		 * Calling http.authenticationManager(...) drops the remember-me provider,
+		 * and adding the DAO provider here too makes a wrong password get
+		 * BCrypt-checked twice (once here, once in the parent).
+		 */
+
     	/*
     	 * This header writer says to apply XFrame Sameorigion for everything 
     	 * EXCEPT /embed/** urls.
@@ -184,7 +221,8 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
 	        	.anyRequest().permitAll();
     	if (sslConfigurer!=null) {
     		http.apply(sslConfigurer);
-    	}    	
+    	}
+    	return http.build();
     }
 	
 	@Component
