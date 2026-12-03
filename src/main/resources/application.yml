@@ -236,7 +236,5 @@ spring:
   config.activate.on-profile: aws-local
   # This profile is for Andy's local environment
   
-cloud:
-  aws:
-    region.static: us-east-1
-    stack.auto: false
+mixednutz:
+  aws.region: us-east-1
