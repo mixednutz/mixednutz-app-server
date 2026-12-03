@@ -23,17 +23,21 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 
-import com.amazonaws.services.s3.AmazonS3;
-import com.amazonaws.services.s3.model.GetObjectRequest;
-import com.amazonaws.services.s3.model.PutObjectRequest;
-import com.amazonaws.services.s3.model.PutObjectResult;
-import com.amazonaws.services.s3.model.S3Object;
 
 import net.mixednutz.app.server.entity.User;
 import net.mixednutz.app.server.io.domain.FileWrapper;
 import net.mixednutz.app.server.io.domain.PersistableFile;
 import net.mixednutz.app.server.io.image.ImageGenerators;
 import net.mixednutz.app.server.io.manager.PhotoUploadManager;
+import software.amazon.awssdk.core.ResponseInputStream;
+import software.amazon.awssdk.core.sync.RequestBody;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectResponse;
+import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
+import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.model.PutObjectResponse;
+import software.amazon.awssdk.services.s3.model.S3Exception;
 
 @Service
 public class PhotoUploadManagerImpl implements PhotoUploadManager {
@@ -52,7 +56,7 @@ public class PhotoUploadManagerImpl implements PhotoUploadManager {
 	private ImageGenerators imageGenerators;
 	
     @Autowired
-    private AmazonS3 amazonS3Client;
+    private S3Client s3Client;
     
     
 	@Override
@@ -209,9 +213,9 @@ public class PhotoUploadManagerImpl implements PhotoUploadManager {
 	}
 	
 	protected FileWrapper downloadCloudFileInternal(User user, String filename, Size size) throws IOException {
-		try (S3Object s3object = downloadFromCloud(photosBucket, getCloudFileName(filename, user.getUserId(), size))) {
+		try (ResponseInputStream<GetObjectResponse> s3object = downloadFromCloud(photosBucket, getCloudFileName(filename, user.getUserId(), size))) {
 			File file;
-			String contentType = s3object.getObjectMetadata().getContentType();
+			String contentType = s3object.response().contentType();
 			switch (size) {
 			case ORIGINAL:
 				file = new File(photosDirectory, filename);
@@ -236,7 +240,7 @@ public class PhotoUploadManagerImpl implements PhotoUploadManager {
 			}
 			
 			if (!file.exists()) {
-				saveFile(s3object.getObjectContent(), file);
+				saveFile(s3object, file);
 			}
 			
 			return new FileWrapper(file, contentType);
@@ -272,18 +276,36 @@ public class PhotoUploadManagerImpl implements PhotoUploadManager {
 		return userId+SLASH+(size!=null?size.getSize()+SLASH:"")+filename;
 	}
 	
-	protected PutObjectResult uploadToCloud(File file, String bucketName, String filename) throws IOException {
-        PutObjectRequest putObjectRequest = new PutObjectRequest(bucketName, filename, file);
-        return this.amazonS3Client.putObject(putObjectRequest);
+	protected PutObjectResponse uploadToCloud(File file, String bucketName, String filename) throws IOException {
+		PutObjectRequest putObjectRequest = PutObjectRequest.builder()
+				.bucket(bucketName)
+				.key(filename)
+				.build();
+		// RequestBody.fromFile sets the Content-Type from the file extension
+		return this.s3Client.putObject(putObjectRequest, RequestBody.fromFile(file));
 	}
 	
 	protected boolean existsInCloud(String bucketName, String filename) {
-		return this.amazonS3Client.doesObjectExist(bucketName, filename);
+		try {
+			this.s3Client.headObject(HeadObjectRequest.builder()
+					.bucket(bucketName)
+					.key(filename)
+					.build());
+			return true;
+		} catch (S3Exception e) {
+			if (e.statusCode()==404) {
+				return false;
+			}
+			throw e;
+		}
 	}
 	
-	protected S3Object downloadFromCloud(String bucketName, String filename) {
-		GetObjectRequest getObjectRequest = new GetObjectRequest(bucketName, filename);
-		return this.amazonS3Client.getObject(getObjectRequest);
+	protected ResponseInputStream<GetObjectResponse> downloadFromCloud(String bucketName, String filename) {
+		GetObjectRequest getObjectRequest = GetObjectRequest.builder()
+				.bucket(bucketName)
+				.key(filename)
+				.build();
+		return this.s3Client.getObject(getObjectRequest);
 	}
 	
 	protected String getExtension(String contentType) {

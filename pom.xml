@@ -4,7 +4,7 @@
 
 	<groupId>net.mixednutz.app.server</groupId>
 	<artifactId>mixednutz-app-server</artifactId>
-	<version>2.1.33.4</version>
+	<version>2.1.33.5</version>
 	<packaging>jar</packaging>
 
 	<name>mixednutz-app-server</name>
@@ -26,7 +26,7 @@
 		<connection>scm:git:ssh://git@github.com/mixednutz/mixednutz-app-server.git</connection>
 		<developerConnection>scm:git:ssh://git@github.com/mixednutz/mixednutz-app-server.git</developerConnection>
 		<url>https://github.com/mixednutz/mixednutz-app-server</url>
-		<tag>mixednutz-app-server-2.1.33.4</tag>
+		<tag>mixednutz-app-server-2.1.33.5</tag>
     </scm>
 	
 	<!-- 
@@ -66,7 +66,7 @@
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 		<java.version>17</java.version>
-		<spring-cloud.version>Greenwich.SR1</spring-cloud.version>
+		<aws-sdk.version>2.59.2</aws-sdk.version>
 		
 		<mixednutz-app-core.version>2.1.23.2</mixednutz-app-core.version>
 		<mixednutz-app-series.version>2.1.26.2</mixednutz-app-series.version>
@@ -78,6 +78,7 @@
 		<version.themoviedb-api>1.12</version.themoviedb-api>
 		
 		<version.commons-codec>1.4</version.commons-codec>
+		<version.joda-time>2.8.1</version.joda-time>
 		<version.webjars-locator>0.30</version.webjars-locator>
 		<version.bootstrap>3.3.7-1</version.bootstrap>
 		<version.bootstrap-modal>2.2.5</version.bootstrap-modal>
@@ -179,9 +180,35 @@
 		    <groupId>org.springframework.boot</groupId> 
 		    <artifactId>spring-boot-starter-validation</artifactId> 
 		</dependency>
+		<!-- Used by DefaultKeyGenerator and ThemoviedbApi. It used to arrive
+		     transitively through AWS SDK v1; same version as before. -->
 		<dependency>
-			<groupId>org.springframework.cloud</groupId>
-			<artifactId>spring-cloud-starter-aws</artifactId>
+			<groupId>joda-time</groupId>
+			<artifactId>joda-time</artifactId>
+			<version>${version.joda-time}</version>
+		</dependency>
+		<!-- Optional S3 storage for photos (used when mixednutz.aws.photosBucket is set).
+		     Synchronous client on the JDK's HttpURLConnection (url-connection-client),
+		     so there are no HTTP library versions to line up with Spring Boot's.
+		     Excluded: the async Netty client and the default Apache HttpClient 5
+		     client (it needs a newer httpclient5 than Boot 2.7 manages). -->
+		<dependency>
+			<groupId>software.amazon.awssdk</groupId>
+			<artifactId>s3</artifactId>
+			<exclusions>
+				<exclusion>
+					<groupId>software.amazon.awssdk</groupId>
+					<artifactId>netty-nio-client</artifactId>
+				</exclusion>
+				<exclusion>
+					<groupId>software.amazon.awssdk</groupId>
+					<artifactId>apache5-client</artifactId>
+				</exclusion>
+			</exclusions>
+		</dependency>
+		<dependency>
+			<groupId>software.amazon.awssdk</groupId>
+			<artifactId>url-connection-client</artifactId>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -362,9 +389,9 @@
 	<dependencyManagement>
 		<dependencies>
 			<dependency>
-				<groupId>org.springframework.cloud</groupId>
-				<artifactId>spring-cloud-dependencies</artifactId>
-				<version>${spring-cloud.version}</version>
+				<groupId>software.amazon.awssdk</groupId>
+				<artifactId>bom</artifactId>
+				<version>${aws-sdk.version}</version>
 				<type>pom</type>
 				<scope>import</scope>
 			</dependency>

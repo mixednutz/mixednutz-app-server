@@ -19,7 +19,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 
-import com.amazonaws.services.s3.model.AmazonS3Exception;
 
 import net.mixednutz.app.server.controller.exception.ResourceNotFoundException;
 import net.mixednutz.app.server.entity.User;
@@ -28,6 +27,7 @@ import net.mixednutz.app.server.io.image.ImageGenerators;
 import net.mixednutz.app.server.io.manager.PhotoUploadManager;
 import net.mixednutz.app.server.io.manager.PhotoUploadManager.Size;
 import net.mixednutz.app.server.repository.UserRepository;
+import software.amazon.awssdk.services.s3.model.S3Exception;
 
 public class BasePhotoController {
 	
@@ -80,13 +80,13 @@ public class BasePhotoController {
 		Size size = Size.getValue(sizeName);
 		try {
 			file = photoUploadManager.downloadFile(photoAccount, filename, size);
-		} catch (AmazonS3Exception e) {
+		} catch (S3Exception e) {
 			LOG.error("AmazonError", e);
-			if (!"original".equals(size) && e.getStatusCode()==404) {
+			if (!"original".equals(size) && e.statusCode()==404) {
 				try {
 					file = photoUploadManager.downloadFile(photoAccount, filename, Size.ORIGINAL);
 					missingSize = true;
-				} catch (AmazonS3Exception | IOException e2) {
+				} catch (S3Exception | IOException e2) {
 					LOG.error("Error on re-try", e);
 					return new ResponseEntity<>(null, new HttpHeaders(), HttpStatus.INTERNAL_SERVER_ERROR);
 				}				
