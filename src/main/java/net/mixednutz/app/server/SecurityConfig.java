@@ -31,6 +31,7 @@ import net.mixednutz.app.server.controller.web.AuthController;
 import net.mixednutz.app.server.controller.web.UserEmailAddressController;
 import net.mixednutz.app.server.manager.UserService;
 import net.mixednutz.app.server.repository.UserProfileRepository;
+import net.mixednutz.app.server.security.CsrfExpiredAccessDeniedHandler;
 
 
 @EnableWebSecurity
@@ -168,6 +169,11 @@ public class SecurityConfig {
     			.ignoringAntMatchers(new String[]{
     					"/api/**",
     					"/activitypub/**"})
+    			.and()
+    		.exceptionHandling()
+    			// A stale CSRF token on a form post (page left open past the session
+    			// timeout) sends the user back to the page instead of a bare 403
+    			.accessDeniedHandler(new CsrfExpiredAccessDeniedHandler())
     			.and()
     		.sessionManagement()
     			.enableSessionUrlRewriting(false)
