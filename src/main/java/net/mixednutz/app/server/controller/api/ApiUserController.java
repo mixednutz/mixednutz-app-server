@@ -4,8 +4,11 @@ import java.util.TreeMap;
 import java.util.function.Supplier;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -46,13 +49,26 @@ public class ApiUserController {
 	@Autowired
 	private ApiManager apiManager;
 	
+	public static final String CSRF_TOKEN_HEADER = "X-CSRF-TOKEN";
+	public static final String CSRF_PARAM_HEADER = "X-CSRF-PARAM";
+	
 	/**
-	 * Simple endpoint to keep the authentication session alive
+	 * Simple endpoint to keep the authentication session alive.
+	 * <p>
+	 * It also returns the session's current CSRF token in the
+	 * {@value #CSRF_TOKEN_HEADER} header (and the form parameter name in
+	 * {@value #CSRF_PARAM_HEADER}). If the session expired and the user was
+	 * logged back in by the remember-me cookie, that's a new token, and
+	 * keepAlive.js puts it into the page's forms so they can still be submitted.
 	 */
 	@RequestMapping("/keepAlive")
-	@ResponseStatus(value=HttpStatus.NO_CONTENT)
-	public String keepAlive() {
-		return null;
+	public ResponseEntity<Void> keepAlive(CsrfToken csrfToken) {
+		HttpHeaders headers = new HttpHeaders();
+		if (csrfToken!=null) {
+			headers.set(CSRF_TOKEN_HEADER, csrfToken.getToken());
+			headers.set(CSRF_PARAM_HEADER, csrfToken.getParameterName());
+		}
+		return new ResponseEntity<>(headers, HttpStatus.NO_CONTENT);
 	}
 	
 	@RequestMapping(value = "/{username}/exists", method = RequestMethod.GET)
