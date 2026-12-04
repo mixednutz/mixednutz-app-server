@@ -18,7 +18,6 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
-import org.springframework.security.web.authentication.rememberme.TokenBasedRememberMeServices;
 import org.springframework.security.web.context.NullSecurityContextRepository;
 import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
@@ -99,17 +98,6 @@ public class SecurityConfig {
 	}
 	
 	@Bean
-	protected TokenBasedRememberMeServices rememberMeServices() {
-		//TODO - replace with PersistentTokenBasedRememberMeServices and add a table for the token
-		TokenBasedRememberMeServices services = new TokenBasedRememberMeServices(
-				"mixedNutzRox", userService);
-		services.setParameter("setcookie"); //checkbox param
-		services.setCookieName("mixednutzcookie"); //cookie name
-		services.setUseSecureCookie(true);
-		return services;
-	}
-	
-	@Bean
 	protected SignedHttpHeaderAuthenticationFilter signedHttpHeaderAuthenticationFilter() throws Exception {
 		return new SignedHttpHeaderAuthenticationFilter(
 				new OrRequestMatcher(new AntPathRequestMatcher("/activitypub/**")), 
@@ -187,7 +175,6 @@ public class SecurityConfig {
 	        .rememberMe()
 				.key(rememberMeKey).tokenValiditySeconds(rememberMeTokenValiditySeconds)
 				.userDetailsService(userService)
-//	        	.rememberMeServices(chainedRememberMeServices())
 	        	.and()
 	        .httpBasic()
     			.and()
