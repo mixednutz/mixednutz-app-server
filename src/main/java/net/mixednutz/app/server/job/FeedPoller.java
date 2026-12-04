@@ -82,7 +82,7 @@ public class FeedPoller {
 					}
 				}
 			} catch (Exception e) {
-				e.printStackTrace();
+				LOG.error("{} Feed {} poll failed", feed.getProviderId(), feed.getFeedId(), e);
 			} finally {
 				LOG.debug("Clearing JPA session");
 				em.flush();
@@ -132,7 +132,7 @@ public class FeedPoller {
 						}
 					}
 				} catch (Exception e) {
-					e.printStackTrace();
+					LOG.error("{} Feed {} poll failed", feed.getProviderId(), feed.getFeedId(), e);
 				} finally {
 					LOG.debug("Clearing JPA session");
 					em.flush();
