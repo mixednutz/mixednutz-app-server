@@ -24,8 +24,10 @@ jobs:
 #        server-id: github # Value of the distributionManagement/repository/id field of the pom.xml
 #        settings-path: ${{ github.workspace }} # location for the settings.xml file
 
+    # Tests run in maven-develop.yml (dev profile) on the release commit; the
+    # prod profile has no test database, so they're skipped here
     - name: Build with Maven
-      run: mvn -B package --file pom.xml -s $GITHUB_WORKSPACE/settings.xml -Dprod
+      run: mvn -B package --file pom.xml -s $GITHUB_WORKSPACE/settings.xml -Dprod -DskipTests
       env:
         GITHUB_USERNAME: ${{ secrets.MY_USERNAME }}
         GITHUB_TOKEN: ${{ secrets.MY_TOKEN }}
