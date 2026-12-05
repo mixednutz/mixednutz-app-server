@@ -101,8 +101,11 @@
 		var csrfToken = $("meta[name='_csrf']").attr("content");
 	  	var csrfHeader = $("meta[name='_csrf_header']").attr("content");
 	  	$(document).ajaxSend(function(e,xhr,options){
-	  		xhr.setRequestHeader(csrfHeader, csrfToken);
-	  	});	
+	  		// Same-site only (see common/fragments_js.html)
+	  		if (!options.crossDomain) {
+	  			xhr.setRequestHeader(csrfHeader, csrfToken);
+	  		}
+	  	});
   	
 		var apiurl = /*[[@{|/internal|}]]*/"/internal";
 

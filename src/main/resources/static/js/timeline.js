@@ -218,7 +218,9 @@ function formatDateTimeTodayYesterday(date, dateCallback, timeCallback) {
 function buildExternalFeedTimelineElement(element, feedId) {
 	var type = element.type.id;
 	var id = type+"_"+element.providerId;
-	if ($("#"+id).length>0) {
+	// getElementById, not $("#"+id): ids like Bluesky's at://did:plc:.../app.bsky.feed.post/...
+	// are not valid CSS selectors and make jQuery throw
+	if (document.getElementById(id)!=null) {
 		console.log(id+" already exists");
 		return null;
 	}
@@ -234,9 +236,11 @@ function buildExternalFeedTimelineElement(element, feedId) {
 		}	
 	}
 	//Default stuff (avatar/username/date)
-	template.find(".avatar img").attr({
-		'src':element.postedByUser.avatar.src,
-		'title':element.postedByUser.avatar.title});
+	if (element.postedByUser.avatar!=null) {
+		template.find(".avatar img").attr({
+			'src':element.postedByUser.avatar.src,
+			'title':element.postedByUser.avatar.title});
+	}
 	template.find(".avatar a").attr({
 		'href':element.postedByUser.url,
 		'target':'_new'});
@@ -269,7 +273,9 @@ function buildExternalFeedTimelineElement(element, feedId) {
   		$.ajax({
 			type: 'GET', 
 			url: oembedHref+"&amp;align=center",
-			dataType: "jsonp",
+			// Plain JSON over CORS. Bluesky's oEmbed endpoint has no JSONP support
+			// (Twitter's did, but that module is retired)
+			dataType: "json",
 			success: function(data){
 				if (data.type=="rich") {
 					oembedDiv.html(data.html);

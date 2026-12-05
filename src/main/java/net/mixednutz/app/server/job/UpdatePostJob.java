@@ -1,10 +1,7 @@
 package net.mixednutz.app.server.job;
 
 import java.time.ZonedDateTime;
-import java.util.HashSet;
 import java.util.Optional;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,7 +19,6 @@ import net.mixednutz.app.server.entity.Visibility;
 import net.mixednutz.app.server.entity.post.AbstractScheduledPostUpdate;
 import net.mixednutz.app.server.entity.post.Post;
 import net.mixednutz.app.server.manager.ApiManager;
-import net.mixednutz.app.server.manager.ExternalFeedManager;
 import net.mixednutz.app.server.repository.ExternalFeedRepository;
 import net.mixednutz.app.server.repository.ScheduledPostUpdateRepository;
 
@@ -39,14 +35,12 @@ public class UpdatePostJob {
 	private ExternalFeedRepository externalFeedRepository;
 	
 	@Autowired
-	private ExternalFeedManager externalFeedManager;
-	
-	@Autowired
 	private ApiManager apiManager;
 	
 	private static NetworkInfo networkInfo;
 	
-	private ExecutorService executor = Executors.newFixedThreadPool(2);
+	@Autowired
+	private ScheduledCrossposter crossposter;
 	
 	@Autowired
 	public void setNetworkInfo(NetworkInfo networkInfo) {
@@ -113,33 +107,11 @@ public class UpdatePostJob {
 				final String[] finalTags = tags;
 				final ExternalFeedContent finalInReplyToCrosspost=null;
 				
-				executor.submit(()->{
-					try {
-						//Sleep 2sec before crossposting
-						Thread.sleep(2000);
-						
-						externalFeedManager.crosspost(feed, 
-								exportableEntity.getTitle(), 
-								exportableEntity.getUrl(), 
-								finalTags, finalInReplyToCrosspost,
-								scheduledUpdate.getExternalFeedData())
-						.ifPresent(crosspost->{
-							if (post instanceof CrosspostsAware) {
-								CrosspostsAware crosspostAware = (CrosspostsAware) post;
-								if (crosspostAware.getCrossposts()==null) {
-									crosspostAware.setCrossposts(new HashSet<>());
-								}
-								crosspostAware.getCrossposts().add(crosspost);
-							} else {
-								LOGGER.warn("Unable to crosspost to {} {} because {} doesn't implement CrosspostsAware",
-										feed.getType(),feed.getFeedId(),post.getClass());
-							}
-						});
-					} catch (Throwable e) {
-						// Log and swallow error
-						LOGGER.error("Unable to crosspost to "+feed.getType()+" "+feed.getFeedId(), e);
-					}
-				});
+				crossposter.crosspostAfterCommit(feed, post,
+						exportableEntity.getTitle(),
+						exportableEntity.getUrl(),
+						finalTags, finalInReplyToCrosspost,
+						scheduledUpdate.getExternalFeedData());
 				
 				
 			}

@@ -14,7 +14,11 @@
   		var csrfToken = $("meta[name='_csrf']").attr("content");
   	  	var csrfHeader = $("meta[name='_csrf_header']").attr("content");
   	  	$(document).ajaxSend(function(e,xhr,options){
-  	  		xhr.setRequestHeader(csrfHeader, csrfToken);
+  	  		// Same-site only: other sites don't need the token, and the extra
+  	  		// header makes CORS calls (e.g. 3rd-party oEmbed) fail their preflight
+  	  		if (!options.crossDomain) {
+  	  			xhr.setRequestHeader(csrfHeader, csrfToken);
+  	  		}
   	  	});
   	
   		function getRelativePath(uri) {
