@@ -24,7 +24,18 @@
 				</select>
 				<small class="form-text text-muted">After clicking 'Connect' you will be redirected to that service to authenticate.</small>
 			</div>
-			
+
+			<!-- Bluesky connects with a handle and an app password instead of a redirect -->
+			<div class="form-group" id="blueskyCredentials" style="display:none">
+				<label for="blueskyHandle">Bluesky handle</label>
+				<input class="form-control" id="blueskyHandle" name="handle" type="text"
+					placeholder="you.bsky.social" autocomplete="username" disabled="disabled"/>
+				<label for="blueskyAppPassword">App password</label>
+				<input class="form-control" id="blueskyAppPassword" name="appPassword" type="password"
+					autocomplete="off" disabled="disabled"/>
+				<small class="form-text text-muted">Create an app password in Bluesky under Settings &rarr; Privacy and security &rarr; App passwords. Only the login tokens are kept, not the password.</small>
+			</div>
+
 			<div class="form-group" sec:authorize="hasRole('ROLE_ADMIN')" >
 				<label for="visibility">Visibility</label>
 				<select class="form-control" id="visibility" th:field="*{visibility}" th:errorclass="error">
@@ -49,6 +60,14 @@
   	<script th:fragment="newAccountForm_JS" th:inline="javascript">
   	/*<![CDATA[*/
   		var baseConnectUrl = /*[[@{|/connect/|}]]*/ '/connect/';
+  		// Show the Bluesky fields only for Bluesky; disabled fields aren't submitted
+  		function toggleBlueskyCredentials() {
+  			var isBluesky = $('select[name=providerId]').val() === 'bluesky';
+  			$('#blueskyCredentials').toggle(isBluesky);
+  			$('#blueskyCredentials input').prop('disabled', !isBluesky);
+  		}
+  		$('select[name=providerId]').on('change', toggleBlueskyCredentials);
+  		toggleBlueskyCredentials();
   		$('#connectBtn').on('click', function(){
   			var providerId = $('select[name=providerId]').val();
   			

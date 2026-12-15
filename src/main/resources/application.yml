@@ -57,6 +57,8 @@ logging:
 #    org.hibernate.SQL: DEBUG
     net.mixednutz.app.server: INFO
     net.mixednutz.api: INFO
+    # Bluesky logins and token refreshes (the client lives under org.springframework.social)
+    org.springframework.social.bluesky: INFO
     org.w3c.activitypub: INFO
   file:
     path: .
