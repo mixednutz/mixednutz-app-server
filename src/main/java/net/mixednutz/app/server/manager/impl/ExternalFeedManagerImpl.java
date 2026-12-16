@@ -268,6 +268,29 @@ public class ExternalFeedManagerImpl implements ExternalFeedManager {
 				.getSocialNetworkClient(creds.getProviderId());
 	}
 	
+	/**
+	 * The provider for reading a feed's timeline, or null (with a WARN) when
+	 * the feed can't be read: no provider, or credentials of a type the
+	 * provider doesn't take, such as a feed connected before its provider
+	 * switched from OAuth1 to OAuth2. Reconnecting the feed fixes the latter.
+	 */
+	private <Credentials> ApiProvider<MixednutzClient, Credentials> getTimelineProvider(
+			AbstractFeed feed, ExternalAccountCredentials creds, Class<Credentials> credentialsClass) {
+		ApiProvider<MixednutzClient, Credentials> provider = 
+				getProvider(creds, MixednutzClient.class, credentialsClass);
+		if (provider==null) {
+			LOG.warn("Provider for {} not found",creds.getProviderId());
+			return null;
+		}
+		if (!provider.getCredentialsInterface().isInstance(creds)) {
+			LOG.warn("{} Feed {} has {} credentials, but the provider needs {}. Skipping it until it is reconnected.",
+					feed.getProviderId(), feed.getFeedId(), creds.getClass().getSimpleName(), 
+					provider.getCredentialsInterface().getSimpleName());
+			return null;
+		}
+		return provider;
+	}
+	
 	@SuppressWarnings("unchecked" )
 	private <Token> TimelineClient<Token> getTimelineClient(MixednutzClient api, Class<Token> tokenClass) {
 		return (TimelineClient<Token>) api.getTimelineClient();
@@ -573,7 +596,10 @@ public class ExternalFeedManagerImpl implements ExternalFeedManager {
 		creds = externalAccountCredentialsManager.refresh(creds);
 		
 		ApiProvider<MixednutzClient,IOauth1Credentials> provider = 
-				this.getProvider(creds, MixednutzClient.class, IOauth1Credentials.class);
+				this.getTimelineProvider(feed, creds, IOauth1Credentials.class);
+		if (provider==null) {
+			return null;
+		}
 		
 		MixednutzClient api = provider.getApi(creds);
 		IUserSmall user = api.getUserClient().getUser();
@@ -607,9 +633,8 @@ public class ExternalFeedManagerImpl implements ExternalFeedManager {
 		creds = externalAccountCredentialsManager.refresh(creds);
 
 		ApiProvider<MixednutzClient,IOauth2Credentials> provider = 
-				this.getProvider(creds, MixednutzClient.class, IOauth2Credentials.class);
+				this.getTimelineProvider(feed, creds, IOauth2Credentials.class);
 		if (provider==null) {
-			LOG.warn("Provider for {} not found",creds.getProviderId());
 			return null;
 		}
 		
@@ -644,9 +669,8 @@ public class ExternalFeedManagerImpl implements ExternalFeedManager {
 		creds = externalAccountCredentialsManager.refresh(creds);
 
 		ApiProvider<MixednutzClient,IOauth1Credentials> provider = 
-				this.getProvider(creds, MixednutzClient.class, IOauth1Credentials.class);
+				this.getTimelineProvider(feed, creds, IOauth1Credentials.class);
 		if (provider==null) {
-			LOG.warn("Provider for {} not found",creds.getProviderId());
 			return null;
 		}
 		
@@ -685,9 +709,8 @@ public class ExternalFeedManagerImpl implements ExternalFeedManager {
 		creds = externalAccountCredentialsManager.refresh(creds);
 
 		ApiProvider<MixednutzClient,IOauth2Credentials> provider = 
-				this.getProvider(creds, MixednutzClient.class, IOauth2Credentials.class);
+				this.getTimelineProvider(feed, creds, IOauth2Credentials.class);
 		if (provider==null) {
-			LOG.warn("Provider for {} not found",creds.getProviderId());
 			return null;
 		}
 		
