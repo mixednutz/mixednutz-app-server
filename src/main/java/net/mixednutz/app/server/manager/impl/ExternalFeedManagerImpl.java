@@ -27,10 +27,14 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.MutablePropertyValues;
 import org.springframework.beans.PropertyValues;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.bind.ServletRequestParameterPropertyValues;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -89,6 +93,16 @@ public class ExternalFeedManagerImpl implements ExternalFeedManager {
 	
 	@Autowired
 	private ExternalAccountCredentialsManager externalAccountCredentialsManager;
+	
+	@Autowired
+	private CacheManager cacheManager;
+	
+	/**
+	 * Stored timelines, read by the timeline pages. Cleared when a poll stores
+	 * new items, or the pages' "new items" checks keep getting the cached
+	 * answer from before the poll.
+	 */
+	static final String[] TIMELINE_CACHES = {"externalHomeFeed", "externalUserFeed", "externalUserFeeds"};
 			
 	public Map<INetworkInfoSmall, List<AbstractFeed>> feedsForUser(User user) {
 		final Map<String, List<AbstractFeed>> map = collate(externalFeedRepository.findByUser(user));
@@ -130,7 +144,7 @@ public class ExternalFeedManagerImpl implements ExternalFeedManager {
 		return map;
 	}
 	
-	@Cacheable(value="externalHomeFeed", 
+	@Cacheable(value="externalHomeFeed", condition="#paging!=null and #paging.start!=null",
 			key="T(net.mixednutz.app.server.manager.impl.ExternalFeedManagerImpl).getTimelineHash(#feed, #hashtag, #paging, T(net.mixednutz.app.server.entity.ExternalFeedContent.TimelineType).HOME)")
 	public IPage<? extends ITimelineElement,Instant> getTimeline(AbstractFeed feed, 
 			String hashtag, IPageRequest<String> paging) {
@@ -138,7 +152,7 @@ public class ExternalFeedManagerImpl implements ExternalFeedManager {
 				ExternalFeedContent.TimelineType.HOME, paging);
 	}
 	
-	@Cacheable(value="externalUserFeed", 
+	@Cacheable(value="externalUserFeed", condition="#paging!=null and #paging.start!=null",
 			key="T(net.mixednutz.app.server.manager.impl.ExternalFeedManagerImpl).getTimelineHash(#feed, #hashtag, #paging, T(net.mixednutz.app.server.entity.ExternalFeedContent.TimelineType).USER)")
 	public IPage<? extends ITimelineElement, Instant> getUserTimeline(AbstractFeed feed, String hashtag,
 			IPageRequest<String> paging) {
@@ -146,7 +160,7 @@ public class ExternalFeedManagerImpl implements ExternalFeedManager {
 				ExternalFeedContent.TimelineType.USER, paging);
 	}
 
-	@Cacheable(value="externalUserFeeds", 
+	@Cacheable(value="externalUserFeeds", condition="#paging!=null and #paging.start!=null",
 			key="T(net.mixednutz.app.server.manager.impl.ExternalFeedManagerImpl).getTimelineHash(#feeds, #hashtag, #paging, T(net.mixednutz.app.server.entity.ExternalFeedContent.TimelineType).USER)")
 	public IPage<? extends ITimelineElement, Instant> getUserTimeline(Iterable<AbstractFeed> feeds, String hashtag,
 			IPageRequest<String> paging) {
@@ -237,28 +251,57 @@ public class ExternalFeedManagerImpl implements ExternalFeedManager {
 			.build();
 	}
 
-	public static int getTimelineHash(AbstractFeed feed, String hashtag, IPageRequest<Object> paging,
+	/**
+	 * Cache key for a stored timeline page. Exact, not a hash: an added-up int
+	 * could give two requests the same key, and the direction (newer vs. older
+	 * than the start) has to be part of it.
+	 */
+	public static String getTimelineHash(AbstractFeed feed, String hashtag, IPageRequest<Object> paging,
 			ExternalFeedContent.TimelineType timelineType) {
-		int hash = feed.getFeedId().hashCode();
-		if (hashtag!=null) {
-			hash += hashtag.hashCode();
-		}
-		if (paging!=null) {
-			hash += paging.hashCode();
-		}
-		return hash;
+		return timelineKey(String.valueOf(feed.getFeedId()), hashtag, paging, timelineType);
 	}
 	
-	public static int getTimelineHash(Iterable<AbstractFeed> feeds, String hashtag, IPageRequest<Object> paging,
+	public static String getTimelineHash(Iterable<AbstractFeed> feeds, String hashtag, IPageRequest<Object> paging,
 			ExternalFeedContent.TimelineType timelineType) {
-		int hash = feeds.hashCode();
-		if (hashtag!=null) {
-			hash += hashtag.hashCode();
+		StringBuilder feedIds = new StringBuilder();
+		for (AbstractFeed feed: feeds) {
+			feedIds.append(feed.getFeedId()).append(',');
 		}
-		if (paging!=null) {
-			hash += paging.hashCode();
+		return timelineKey(feedIds.toString(), hashtag, paging, timelineType);
+	}
+	
+	private static String timelineKey(String feedIds, String hashtag, IPageRequest<Object> paging,
+			ExternalFeedContent.TimelineType timelineType) {
+		String page = paging==null ? "-" 
+				: paging.getStart()+"|"+paging.getPageSize()+"|"+paging.getDirection();
+		return timelineType+"|"+feedIds+"|"+hashtag+"|"+page;
+	}
+	
+	/**
+	 * Clears the stored-timeline caches once the current transaction commits
+	 * (right away without one), so a page can't re-cache the old answer
+	 * before the new items are visible.
+	 */
+	protected void clearTimelineCachesAfterCommit() {
+		if (TransactionSynchronizationManager.isSynchronizationActive()) {
+			TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+				@Override
+				public void afterCommit() {
+					clearTimelineCaches();
+				}
+			});
+		} else {
+			clearTimelineCaches();
 		}
-		return hash;
+	}
+	
+	private void clearTimelineCaches() {
+		for (String name: TIMELINE_CACHES) {
+			Cache cache = cacheManager.getCache(name);
+			if (cache!=null) {
+				cache.clear();
+			}
+		}
 	}
 	
 	@SuppressWarnings("unchecked")
@@ -362,6 +405,9 @@ public class ExternalFeedManagerImpl implements ExternalFeedManager {
 							new ExternalFeedTimelineElement(timelineElement)), 
 					timelineType);
 			externalFeedContentRepository.save(content);
+		}
+		if (!timeline.getItems().isEmpty()) {
+			clearTimelineCachesAfterCommit();
 		}
 	}
 	

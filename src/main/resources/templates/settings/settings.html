@@ -37,6 +37,14 @@
 		<h1>Settings</h1>
 		
 		<div th:include="settings/fragments_settings :: profile_settings">profile_settings</div>
+		
+		<!-- New Feed Form, opened by "Connect New Account" -->
+		<div id="newFeedModal" class="modal fade" tabindex="-1" role="dialog">
+			<div>
+				<div class="modal-content" th:include="feeds/fragments_feed :: newAccountForm_model">
+				</div>
+			</div>
+		</div>
 	
 	</div>
     
@@ -65,6 +73,7 @@
  	<script th:include="header :: navbar_js" th:inline="javascript"></script>
     <script type="text/javascript" th:src="@{|/js/pwa_settings.js|}" src="../js/pwa_settings.js"></script>
     <script type="text/javascript" th:src="@{|/js/pwa.js|}" src="../js/pwa.js"></script>
+    <script th:replace="feeds/fragments_feed :: newAccountForm_JS"></script>
     <div th:each="fragmentName : ${componentScriptFragments}">
 		<script th:include="__${fragmentName}__" th:inline="javascript"></script>
 	</div>

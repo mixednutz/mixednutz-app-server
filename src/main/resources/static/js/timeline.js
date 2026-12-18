@@ -215,6 +215,141 @@ function formatDateTimeTodayYesterday(date, dateCallback, timeCallback) {
 	return formatDateTodayYesterday(date, dateCallback) + " at " + time;
 }
 
+/*
+ * External embeds (oEmbed, avatars) come from other sites, which a firewall
+ * may block. Hosts that fail are remembered for the session and skipped, so a
+ * feed doesn't queue requests that will only hang. A host counts as
+ * unreachable after UNREACHABLE_AFTER failures; an oEmbed call that gets no
+ * answer at all counts as all of them.
+ */
+var EMBED_HOST_FAILURES_KEY = 'embedHostFailures';
+var EMBED_TIMEOUT_MS = 5000;
+var UNREACHABLE_AFTER = 3;
+
+function embedHostOf(url) {
+	try {
+		return new URL(url, window.location.href).host;
+	} catch (e) {
+		return null;
+	}
+}
+function getEmbedHostFailures() {
+	try {
+		return JSON.parse(sessionStorage.getItem(EMBED_HOST_FAILURES_KEY)) || {};
+	} catch (e) {
+		return {};
+	}
+}
+function isEmbedHostUnreachable(url) {
+	var host = embedHostOf(url);
+	return host!=null && (getEmbedHostFailures()[host] || 0) >= UNREACHABLE_AFTER;
+}
+function noteEmbedHostFailure(url, count) {
+	var host = embedHostOf(url);
+	if (host==null || host==window.location.host) {
+		return;
+	}
+	var failures = getEmbedHostFailures();
+	failures[host] = (failures[host] || 0) + count;
+	if (failures[host] >= UNREACHABLE_AFTER) {
+		console.log('[embed] '+host+' is unreachable; skipping it for this session');
+	}
+	try {
+		sessionStorage.setItem(EMBED_HOST_FAILURES_KEY, JSON.stringify(failures));
+	} catch (e) {
+		// storage full or disabled: just don't remember
+	}
+}
+
+function setExternalAvatar(img, avatar) {
+	var fallback = getRelativePath('/img/nophoto.gif');
+	img.attr('loading', 'lazy');
+	if (avatar==null || avatar.src==null || isEmbedHostUnreachable(avatar.src)) {
+		img.attr('src', fallback);
+		return;
+	}
+	img.attr('title', avatar.title);
+	img.one('error', function() {
+		noteEmbedHostFailure(avatar.src, 1);
+		img.attr('src', fallback);
+	});
+	// After the caller has added the element to the page, so loading="lazy"
+	// applies and only avatars that scroll into view are fetched
+	setTimeout(function() {
+		img.attr('src', avatar.src);
+	}, 0);
+}
+
+/*
+ * Replaces the "Show Preview" button with a note saying why there's no preview.
+ */
+function showPreviewUnavailable(preview, oembedDiv, message) {
+	oembedDiv.remove();
+	preview.find('.oembedToggle').empty().append(
+			$('<small class="text-muted"></small>').text(message));
+}
+
+/*
+ * The network's name from the element type's id ("bluesky_post" -> "Bluesky").
+ */
+function networkNameOf(element) {
+	var id = element.type!=null && element.type.id!=null ? element.type.id.split('_')[0] : null;
+	if (!id) {
+		return 'the original site';
+	}
+	return id.charAt(0).toUpperCase()+id.slice(1);
+}
+
+/*
+ * For a post whose author hides their posts from logged-out viewers: the site
+ * won't embed it, so link to it instead of offering a preview.
+ */
+function showLoginRequired(preview, oembedDiv, element) {
+	oembedDiv.remove();
+	var note = $('<small class="text-muted"></small>')
+		.text('User hides their posts from unauthenticated users. ');
+	if (element.url!=null) {
+		$('<a target="_blank" rel="noopener"></a>')
+			.attr('href', element.url)
+			.text('See this post on '+networkNameOf(element))
+			.appendTo(note);
+		note.append('.');
+	}
+	preview.find('.oembedToggle').empty().append(note);
+}
+
+function loadOembed(oembedHref, preview, paneBody, oembedDiv) {
+	$.ajax({
+		type: 'GET',
+		url: oembedHref+"&align=center",
+		// Plain JSON over CORS. Bluesky's oEmbed endpoint has no JSONP support
+		// (Twitter's did, but that module is retired)
+		dataType: "json",
+		timeout: EMBED_TIMEOUT_MS,
+		success: function(data){
+			if (data.type=="rich") {
+				oembedDiv.html(data.html);
+			} else if (data.type=="photo") {
+				oembedDiv.remove();
+				paneBody.find(".image img").attr('src', data.url);
+			}
+		},
+		error: function(jqXHR) {
+			console.log('[oembed] error:'+oembedHref);
+			// Keep the title and description; replace only the embed
+			if (jqXHR.status==0) {
+				// No answer (timeout, blocked or offline), not an error from the host
+				noteEmbedHostFailure(oembedHref, UNREACHABLE_AFTER);
+				showPreviewUnavailable(preview, oembedDiv, 'Preview could not be loaded');
+			} else {
+				// The host refused, e.g. Bluesky's 403 for authors who hide
+				// their posts from logged-out viewers
+				showPreviewUnavailable(preview, oembedDiv, 'Public preview not available');
+			}
+		}
+	});
+}
+
 function buildExternalFeedTimelineElement(element, feedId) {
 	var type = element.type.id;
 	var id = type+"_"+element.providerId;
@@ -236,11 +371,7 @@ function buildExternalFeedTimelineElement(element, feedId) {
 		}	
 	}
 	//Default stuff (avatar/username/date)
-	if (element.postedByUser.avatar!=null) {
-		template.find(".avatar img").attr({
-			'src':element.postedByUser.avatar.src,
-			'title':element.postedByUser.avatar.title});
-	}
+	setExternalAvatar(template.find(".avatar img"), element.postedByUser.avatar);
 	template.find(".avatar a").attr({
 		'href':element.postedByUser.url,
 		'target':'_new'});
@@ -259,39 +390,35 @@ function buildExternalFeedTimelineElement(element, feedId) {
  	paneBody.find(".description").html(element.description);
  	preview.find("a.pane").attr({
 			"href":element.url});
-	if (oembedHref!=null) {
-		
+	// Stored items come wrapped, with the provider's own element (and its
+	// extra fields, like Bluesky's loginRequired) under "element"
+	var providerElement = element.element!=null ? element.element : element;
+	if (providerElement.loginRequired) {
+		showLoginRequired(preview, oembedDiv, element);
+	} else if (oembedHref!=null && !isEmbedHostUnreachable(oembedHref)) {
+		// Fetched on the first "Show Preview", not while the feed renders: the
+		// embed's HTML loads the site's script and an iframe for every post
+		var oembedRequested = false;
 		preview.find('.oembedToggle button').on('click', function(){
+			if (!oembedRequested && isEmbedHostUnreachable(oembedHref)) {
+				// Found unreachable after this item was rendered
+				showPreviewUnavailable(preview, oembedDiv, 'Preview could not be loaded');
+				return;
+			}
+			if (!oembedRequested) {
+				oembedRequested = true;
+				loadOembed(oembedHref, preview, paneBody, oembedDiv);
+			}
 			if (oembedDiv.attr('hidden')) {
-				oembedDiv.removeAttr('hidden');	
+				oembedDiv.removeAttr('hidden');
 			} else {
 				oembedDiv.attr('hidden', true);
 			}
-  			
+
   		});
-		
-  		$.ajax({
-			type: 'GET', 
-			url: oembedHref+"&amp;align=center",
-			// Plain JSON over CORS. Bluesky's oEmbed endpoint has no JSONP support
-			// (Twitter's did, but that module is retired)
-			dataType: "json",
-			success: function(data){
-				if (data.type=="rich") {
-					oembedDiv.html(data.html);
-				} else if (data.type="photo") {
-					oembedDiv.remove();
-					paneBody.find(".image")
-						.attr('href', data.url);
-				}
-			},
-			error: function() {
-				console.log('[oembed] error:'+oembedHref);
-				preview.remove();
-			}
-		});
 	} else {
 		oembedDiv.remove();
+		preview.find('.oembedToggle').remove();
 	}
 	
 	return template;
