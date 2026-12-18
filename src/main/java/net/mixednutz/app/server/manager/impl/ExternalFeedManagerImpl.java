@@ -27,10 +27,14 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.MutablePropertyValues;
 import org.springframework.beans.PropertyValues;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.bind.ServletRequestParameterPropertyValues;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -89,6 +93,16 @@ public class ExternalFeedManagerImpl implements ExternalFeedManager {
 	
 	@Autowired
 	private ExternalAccountCredentialsManager externalAccountCredentialsManager;
+	
+	@Autowired
+	private CacheManager cacheManager;
+	
+	/**
+	 * Stored timelines, read by the timeline pages. Cleared when a poll stores
+	 * new items, or the pages' "new items" checks keep getting the cached
+	 * answer from before the poll.
+	 */
+	static final String[] TIMELINE_CACHES = {"externalHomeFeed", "externalUserFeed", "externalUserFeeds"};
 			
 	public Map<INetworkInfoSmall, List<AbstractFeed>> feedsForUser(User user) {
 		final Map<String, List<AbstractFeed>> map = collate(externalFeedRepository.findByUser(user));
@@ -130,7 +144,7 @@ public class ExternalFeedManagerImpl implements ExternalFeedManager {
 		return map;
 	}
 	
-	@Cacheable(value="externalHomeFeed", 
+	@Cacheable(value="externalHomeFeed", condition="#paging!=null and #paging.start!=null",
 			key="T(net.mixednutz.app.server.manager.impl.ExternalFeedManagerImpl).getTimelineHash(#feed, #hashtag, #paging, T(net.mixednutz.app.server.entity.ExternalFeedContent.TimelineType).HOME)")
 	public IPage<? extends ITimelineElement,Instant> getTimeline(AbstractFeed feed, 
 			String hashtag, IPageRequest<String> paging) {
@@ -138,7 +152,7 @@ public class ExternalFeedManagerImpl implements ExternalFeedManager {
 				ExternalFeedContent.TimelineType.HOME, paging);
 	}
 	
-	@Cacheable(value="externalUserFeed", 
+	@Cacheable(value="externalUserFeed", condition="#paging!=null and #paging.start!=null",
 			key="T(net.mixednutz.app.server.manager.impl.ExternalFeedManagerImpl).getTimelineHash(#feed, #hashtag, #paging, T(net.mixednutz.app.server.entity.ExternalFeedContent.TimelineType).USER)")
 	public IPage<? extends ITimelineElement, Instant> getUserTimeline(AbstractFeed feed, String hashtag,
 			IPageRequest<String> paging) {
@@ -146,7 +160,7 @@ public class ExternalFeedManagerImpl implements ExternalFeedManager {
 				ExternalFeedContent.TimelineType.USER, paging);
 	}
 
-	@Cacheable(value="externalUserFeeds", 
+	@Cacheable(value="externalUserFeeds", condition="#paging!=null and #paging.start!=null",
 			key="T(net.mixednutz.app.server.manager.impl.ExternalFeedManagerImpl).getTimelineHash(#feeds, #hashtag, #paging, T(net.mixednutz.app.server.entity.ExternalFeedContent.TimelineType).USER)")
 	public IPage<? extends ITimelineElement, Instant> getUserTimeline(Iterable<AbstractFeed> feeds, String hashtag,
 			IPageRequest<String> paging) {
@@ -237,28 +251,57 @@ public class ExternalFeedManagerImpl implements ExternalFeedManager {
 			.build();
 	}
 
-	public static int getTimelineHash(AbstractFeed feed, String hashtag, IPageRequest<Object> paging,
+	/**
+	 * Cache key for a stored timeline page. Exact, not a hash: an added-up int
+	 * could give two requests the same key, and the direction (newer vs. older
+	 * than the start) has to be part of it.
+	 */
+	public static String getTimelineHash(AbstractFeed feed, String hashtag, IPageRequest<Object> paging,
 			ExternalFeedContent.TimelineType timelineType) {
-		int hash = feed.getFeedId().hashCode();
-		if (hashtag!=null) {
-			hash += hashtag.hashCode();
-		}
-		if (paging!=null) {
-			hash += paging.hashCode();
-		}
-		return hash;
+		return timelineKey(String.valueOf(feed.getFeedId()), hashtag, paging, timelineType);
 	}
 	
-	public static int getTimelineHash(Iterable<AbstractFeed> feeds, String hashtag, IPageRequest<Object> paging,
+	public static String getTimelineHash(Iterable<AbstractFeed> feeds, String hashtag, IPageRequest<Object> paging,
 			ExternalFeedContent.TimelineType timelineType) {
-		int hash = feeds.hashCode();
-		if (hashtag!=null) {
-			hash += hashtag.hashCode();
+		StringBuilder feedIds = new StringBuilder();
+		for (AbstractFeed feed: feeds) {
+			feedIds.append(feed.getFeedId()).append(',');
 		}
-		if (paging!=null) {
-			hash += paging.hashCode();
+		return timelineKey(feedIds.toString(), hashtag, paging, timelineType);
+	}
+	
+	private static String timelineKey(String feedIds, String hashtag, IPageRequest<Object> paging,
+			ExternalFeedContent.TimelineType timelineType) {
+		String page = paging==null ? "-" 
+				: paging.getStart()+"|"+paging.getPageSize()+"|"+paging.getDirection();
+		return timelineType+"|"+feedIds+"|"+hashtag+"|"+page;
+	}
+	
+	/**
+	 * Clears the stored-timeline caches once the current transaction commits
+	 * (right away without one), so a page can't re-cache the old answer
+	 * before the new items are visible.
+	 */
+	protected void clearTimelineCachesAfterCommit() {
+		if (TransactionSynchronizationManager.isSynchronizationActive()) {
+			TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+				@Override
+				public void afterCommit() {
+					clearTimelineCaches();
+				}
+			});
+		} else {
+			clearTimelineCaches();
 		}
-		return hash;
+	}
+	
+	private void clearTimelineCaches() {
+		for (String name: TIMELINE_CACHES) {
+			Cache cache = cacheManager.getCache(name);
+			if (cache!=null) {
+				cache.clear();
+			}
+		}
 	}
 	
 	@SuppressWarnings("unchecked")
@@ -266,6 +309,29 @@ public class ExternalFeedManagerImpl implements ExternalFeedManager {
 			Class<Api> apiClass, Class<Credentials> credentialsClass) {
 		return (ApiProvider<Api, Credentials>) apiProviderRegistry
 				.getSocialNetworkClient(creds.getProviderId());
+	}
+	
+	/**
+	 * The provider for reading a feed's timeline, or null (with a WARN) when
+	 * the feed can't be read: no provider, or credentials of a type the
+	 * provider doesn't take, such as a feed connected before its provider
+	 * switched from OAuth1 to OAuth2. Reconnecting the feed fixes the latter.
+	 */
+	private <Credentials> ApiProvider<MixednutzClient, Credentials> getTimelineProvider(
+			AbstractFeed feed, ExternalAccountCredentials creds, Class<Credentials> credentialsClass) {
+		ApiProvider<MixednutzClient, Credentials> provider = 
+				getProvider(creds, MixednutzClient.class, credentialsClass);
+		if (provider==null) {
+			LOG.warn("Provider for {} not found",creds.getProviderId());
+			return null;
+		}
+		if (!provider.getCredentialsInterface().isInstance(creds)) {
+			LOG.warn("{} Feed {} has {} credentials, but the provider needs {}. Skipping it until it is reconnected.",
+					feed.getProviderId(), feed.getFeedId(), creds.getClass().getSimpleName(), 
+					provider.getCredentialsInterface().getSimpleName());
+			return null;
+		}
+		return provider;
 	}
 	
 	@SuppressWarnings("unchecked" )
@@ -339,6 +405,9 @@ public class ExternalFeedManagerImpl implements ExternalFeedManager {
 							new ExternalFeedTimelineElement(timelineElement)), 
 					timelineType);
 			externalFeedContentRepository.save(content);
+		}
+		if (!timeline.getItems().isEmpty()) {
+			clearTimelineCachesAfterCommit();
 		}
 	}
 	
@@ -573,7 +642,10 @@ public class ExternalFeedManagerImpl implements ExternalFeedManager {
 		creds = externalAccountCredentialsManager.refresh(creds);
 		
 		ApiProvider<MixednutzClient,IOauth1Credentials> provider = 
-				this.getProvider(creds, MixednutzClient.class, IOauth1Credentials.class);
+				this.getTimelineProvider(feed, creds, IOauth1Credentials.class);
+		if (provider==null) {
+			return null;
+		}
 		
 		MixednutzClient api = provider.getApi(creds);
 		IUserSmall user = api.getUserClient().getUser();
@@ -607,9 +679,8 @@ public class ExternalFeedManagerImpl implements ExternalFeedManager {
 		creds = externalAccountCredentialsManager.refresh(creds);
 
 		ApiProvider<MixednutzClient,IOauth2Credentials> provider = 
-				this.getProvider(creds, MixednutzClient.class, IOauth2Credentials.class);
+				this.getTimelineProvider(feed, creds, IOauth2Credentials.class);
 		if (provider==null) {
-			LOG.warn("Provider for {} not found",creds.getProviderId());
 			return null;
 		}
 		
@@ -644,9 +715,8 @@ public class ExternalFeedManagerImpl implements ExternalFeedManager {
 		creds = externalAccountCredentialsManager.refresh(creds);
 
 		ApiProvider<MixednutzClient,IOauth1Credentials> provider = 
-				this.getProvider(creds, MixednutzClient.class, IOauth1Credentials.class);
+				this.getTimelineProvider(feed, creds, IOauth1Credentials.class);
 		if (provider==null) {
-			LOG.warn("Provider for {} not found",creds.getProviderId());
 			return null;
 		}
 		
@@ -685,9 +755,8 @@ public class ExternalFeedManagerImpl implements ExternalFeedManager {
 		creds = externalAccountCredentialsManager.refresh(creds);
 
 		ApiProvider<MixednutzClient,IOauth2Credentials> provider = 
-				this.getProvider(creds, MixednutzClient.class, IOauth2Credentials.class);
+				this.getTimelineProvider(feed, creds, IOauth2Credentials.class);
 		if (provider==null) {
-			LOG.warn("Provider for {} not found",creds.getProviderId());
 			return null;
 		}
 		
