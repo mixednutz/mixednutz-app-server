@@ -331,6 +331,89 @@ function showLoginRequired(preview, oembedDiv, element) {
 	preview.find('.oembedToggle').empty().append(note);
 }
 
+/*
+ * A user's name, linked to href (their profile on the external site if none
+ * is given) and opening in a new tab.
+ */
+function externalUserLink(user, href) {
+	return $('<a target="_blank" rel="noopener"></a>')
+		.attr('href', href!=null ? href : user.url)
+		.text(user.displayName!=null && user.displayName.trim()!="" ? user.displayName : user.username);
+}
+
+/*
+ * Lines above an external item saying it's a repost or a reply, which the
+ * item otherwise only shows in its embed. Null if it's neither.
+ */
+function buildExternalContext(element, providerElement) {
+	var context = $('<div class="externalContext"></div>');
+	if (providerElement.originalAuthor!=null) {
+		// postedByUser is who reposted it
+		$('<small class="text-muted"></small>')
+			.append('<i class="fas fa-retweet"></i> Reposted by ')
+			.append(externalUserLink(element.postedByUser))
+			.appendTo($('<div></div>').appendTo(context));
+	}
+	if (providerElement.reply) {
+		var line = $('<small class="text-muted"></small>')
+			.append('<i class="fas fa-reply"></i> ');
+		if (providerElement.replyToUser!=null) {
+			// Links to the post replied to
+			line.append('Replying to ')
+				.append(externalUserLink(providerElement.replyToUser, providerElement.replyToUrl));
+		} else {
+			// The post replied to was deleted, is from a blocked account, or
+			// wasn't included in the feed
+			line.append('Replying to another post');
+		}
+		line.appendTo($('<div></div>').appendTo(context));
+	}
+	return context.children().length>0 ? context : null;
+}
+
+// Embed scripts already added to this page, by src
+var loadedEmbedScripts = {};
+
+/*
+ * Inserts a rich oEmbed's HTML, running each of its scripts only once per
+ * page. Bluesky's HTML ends with <script src=".../embed.js">, which declares
+ * top-level consts: run a second time it fails ("redeclaration of const"), and
+ * every later preview would stay as plain quoted text. When it first runs it
+ * turns every embed on the page into the real thing; after that, it's asked to
+ * scan each new one.
+ */
+function showOembedHtml(oembedDiv, html) {
+	// keepScripts=true: parsed, not run
+	var nodes = $.parseHTML(html, document, true) || [];
+	var scripts = [];
+	var content = [];
+	$.each(nodes, function(i, node) {
+		(node.nodeName==='SCRIPT' ? scripts : content).push(node);
+	});
+	oembedDiv.empty().append(content);
+	$.each(scripts, function(i, script) {
+		var src = script.getAttribute('src');
+		if (!src) {
+			// Inline scripts aren't run
+			return;
+		}
+		if (loadedEmbedScripts[src]) {
+			// Already added. If it hasn't run yet, it scans the whole page,
+			// this embed included, when it does
+			if (window.bluesky!=null && typeof window.bluesky.scan==='function') {
+				window.bluesky.scan(oembedDiv[0]);
+			}
+			return;
+		}
+		loadedEmbedScripts[src] = true;
+		var tag = document.createElement('script');
+		tag.src = src;
+		tag.async = true;
+		tag.charset = 'utf-8';
+		document.head.appendChild(tag);
+	});
+}
+
 function loadOembed(oembedHref, preview, paneBody, oembedDiv) {
 	$.ajax({
 		type: 'GET',
@@ -341,7 +424,7 @@ function loadOembed(oembedHref, preview, paneBody, oembedDiv) {
 		timeout: EMBED_TIMEOUT_MS,
 		success: function(data){
 			if (data.type=="rich") {
-				oembedDiv.html(data.html);
+				showOembedHtml(oembedDiv, data.html);
 			} else if (data.type=="photo") {
 				oembedDiv.remove();
 				paneBody.find(".image img").attr('src', data.url);
@@ -383,16 +466,26 @@ function buildExternalFeedTimelineElement(element, feedId) {
 			}
 		}	
 	}
+	// Stored items come wrapped, with the provider's own element (and its
+	// extra fields, like Bluesky's loginRequired) under "element"
+	var providerElement = element.element!=null ? element.element : element;
+	// For a repost, show the original post's author; the context line names
+	// who reposted it
+	var author = providerElement.originalAuthor!=null ? providerElement.originalAuthor : element.postedByUser;
+	var context = buildExternalContext(element, providerElement);
+	if (context!=null) {
+		template.find(".oembedElement").prepend(context);
+	}
 	//Default stuff (avatar/username/date)
-	setExternalAvatar(template.find(".avatar img"), element.postedByUser.avatar);
+	setExternalAvatar(template.find(".avatar img"), author.avatar);
 	template.find(".avatar a").attr({
-		'href':element.postedByUser.url,
+		'href':author.url,
 		'target':'_new'});
-	template.find(".username .name").text(element.postedByUser.displayName);
+	template.find(".username .name").text(author.displayName);
 	template.find(".username a")
-		.attr('href',element.postedByUser.url)
+		.attr('href',author.url)
 		.attr('target','_new');
-	template.find(".username .screenname").text(element.postedByUser.username);
+	template.find(".username .screenname").text(author.username);
 	template.find(".createdAt span").text(new Date(element.postedOnDate).toLocaleString());
 	//Preview
 	var preview = template.find(".preview");
@@ -403,9 +496,6 @@ function buildExternalFeedTimelineElement(element, feedId) {
  	paneBody.find(".description").html(element.description);
  	preview.find("a.pane").attr({
 			"href":element.url});
-	// Stored items come wrapped, with the provider's own element (and its
-	// extra fields, like Bluesky's loginRequired) under "element"
-	var providerElement = element.element!=null ? element.element : element;
 	if (providerElement.loginRequired) {
 		showLoginRequired(preview, oembedDiv, element);
 	} else if (oembedHref!=null && !isEmbedHostUnreachable(oembedHref)) {
