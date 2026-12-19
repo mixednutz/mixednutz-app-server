@@ -17,6 +17,19 @@ function startTimeout(readCallback, nextPage) {
 	console.log('[startTimeout] Timeout '+refreshId+' set for 30 seconds');
 }
 
+/*
+ * The request that checks for items newer than the first page. An empty first
+ * page has no reversePage (there's no item to start from), so ask for the
+ * first page again: anything it finds is new.
+ */
+function sincePageOf(page) {
+	if (page.reversePage!=null) {
+		return page.reversePage;
+	}
+	var pageSize = page.pageRequest!=null ? page.pageRequest.pageSize : null;
+	return {start: null, pageSize: pageSize, direction: 'GREATER_THAN'};
+}
+
 function readTimeline(url, data, elementsSelector, renderCallback, readMoreCallback, readSinceCallback) {
 	
 	removePager();
@@ -49,7 +62,7 @@ function readTimeline(url, data, elementsSelector, renderCallback, readMoreCallb
 			
 			if (readSinceCallback!=null) {
 				//Timeout
-				startTimeout(readSinceCallback, page.reversePage);
+				startTimeout(readSinceCallback, sincePageOf(page));
 			}
 		},
 		timeout: 120*1000,
