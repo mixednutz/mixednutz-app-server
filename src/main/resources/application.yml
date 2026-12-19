@@ -123,10 +123,11 @@ mixednutz:
   social: 
     bluesky:
       pdsHost: ${BLUESKY_PDS_HOST}
-      embedMetadataServiceUrl: https://andrewfesta.com/embed/metadata?url=
+      # Link card metadata for crossposts, from this site's own lookup endpoint
+      embedMetadataServiceUrl: ${applicationUrl}/embed/metadata?url=
 
 ---
-# Optionally link up with Bluesky
+# Optionally link up with Patreon
 spring:
   config.activate.on-profile: patreon
   
