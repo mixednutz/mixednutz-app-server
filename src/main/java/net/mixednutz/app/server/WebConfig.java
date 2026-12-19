@@ -67,6 +67,10 @@ public class WebConfig implements WebMvcConfigurer {
 				.resourceChain(false);
 		}
 		registry
+			.addResourceHandler("/robots.txt")
+			.addResourceLocations("classpath:/static/")
+			.setCacheControl(CacheControl.maxAge(Duration.ofHours(1)));
+		registry
 			.addResourceHandler("/ads.txt*")
 			.addResourceLocations(adsTxtUri.toString())
 	    	.setCacheControl(CacheControl.maxAge(Duration.ofHours(1)));

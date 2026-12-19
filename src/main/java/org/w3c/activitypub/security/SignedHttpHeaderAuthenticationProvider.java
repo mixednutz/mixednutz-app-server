@@ -7,6 +7,7 @@ import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
@@ -40,6 +41,45 @@ public class SignedHttpHeaderAuthenticationProvider implements AuthenticationPro
 		Context ctx = new Context();
 		
 		LOG.info("Verifying Signature for {}",authentication.getPrincipal());
+		try {
+			verifyRequest(token, ctx);
+		} catch (AuthenticationException e) {
+			throw e;
+		} catch (RuntimeException e) {
+			// A malformed Signature header, or a key we can't find. Answered
+			// with a 401 instead of escaping as a 500.
+			LOG.info("Signature rejected for {}: {}", authentication.getPrincipal(), e.getMessage());
+			throw new BadCredentialsException("Signature not verified: "+e.getMessage(), e);
+		}
+		
+		if (ctx.actor==null) {
+			LOG.info("Signature unable to be verified for {}",authentication.getPrincipal());
+			return authentication;
+		}
+		
+		LOG.info("Signature verified for {}",authentication.getPrincipal());
+		Optional<UserProfile> userProfile = userProfileRepository.
+				findOneByActivityPubActorUri(ctx.actor.getId().toString());
+						
+		if (userProfile.isPresent()) {
+			LOG.info("User {} exists for {}",
+					userProfile.get().getUser().getUsername(), authentication.getPrincipal());
+			return createSuccessAuthentication(ctx.actor.getId().toString(), 
+					authentication, userProfile.get().getUser());
+		}
+		
+		LOG.info("Actor {} is not a current user",
+				ctx.actor.getId());
+		return createSuccessNewUserAuthentication(ctx.actor.getId().toString(), 
+				authentication);
+	}
+	
+	/**
+	 * Verifies the request's signature with its actor's public key, and puts
+	 * the actor in ctx. ctx.actor stays null if the actor's server can't be
+	 * reached or the actor is gone.
+	 */
+	private void verifyRequest(SignedHttpHeaderToken token, Context ctx) {
 		HttpSignaturesUtil.verifyRequest(
 				token.getDestination(), token.getMethod(), token.getHeaders(),
 				keyId->{
@@ -64,27 +104,6 @@ public class SignedHttpHeaderAuthenticationProvider implements AuthenticationPro
 					return HttpSignaturesUtil.getPublicKeyFromPem(
 							actor.getPublicKey().getPublicKeyPem());
 				});
-		
-		if (ctx.actor==null) {
-			LOG.info("Signature unable to be verified for {}",authentication.getPrincipal());
-			return authentication;
-		}
-		
-		LOG.info("Signature verified for {}",authentication.getPrincipal());
-		Optional<UserProfile> userProfile = userProfileRepository.
-				findOneByActivityPubActorUri(ctx.actor.getId().toString());
-						
-		if (userProfile.isPresent()) {
-			LOG.info("User {} exists for {}",
-					userProfile.get().getUser().getUsername(), authentication.getPrincipal());
-			return createSuccessAuthentication(ctx.actor.getId().toString(), 
-					authentication, userProfile.get().getUser());
-		}
-		
-		LOG.info("Actor {} is not a current user",
-				ctx.actor.getId());
-		return createSuccessNewUserAuthentication(ctx.actor.getId().toString(), 
-				authentication);
 	}
 	
 	protected Authentication createSuccessAuthentication(Object principal, Authentication authentication,
