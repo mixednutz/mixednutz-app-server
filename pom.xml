@@ -59,6 +59,12 @@
 			<url>https://maven.pkg.github.com/mixednutz/mixednutz-java-api-core</url>
 			<releases><enabled>true</enabled></releases>
        		<snapshots><enabled>true</enabled></snapshots>
+		</repository>
+		<repository>
+			<id>github-mixednutz-spring-social</id>
+			<url>https://maven.pkg.github.com/mixednutz/spring-social</url>
+			<releases><enabled>true</enabled></releases>
+       		<snapshots><enabled>true</enabled></snapshots>
 		</repository>		
 	</repositories>
 
@@ -73,7 +79,7 @@
 		<mixednutz-java-clients.version>2.2.3</mixednutz-java-clients.version>
 		<io-utils.version>0.2.3</io-utils.version>
 	
-		<version.spring-social>1.1.6.RELEASE</version.spring-social>
+		<version.spring-social>1.1.6.1</version.spring-social>
 		
 		<version.themoviedb-api>1.12</version.themoviedb-api>
 		
@@ -229,9 +235,9 @@
 		</dependency>
 		
 		
-		<!-- Spring Social -->
+		<!-- Spring Social (MixedNutz fork of the archived 1.1.6.RELEASE) -->
 		<dependency>
-	        <groupId>org.springframework.social</groupId>
+	        <groupId>net.mixednutz.social</groupId>
 	        <artifactId>spring-social-web</artifactId>
 	        <version>${version.spring-social}</version>
 	    </dependency>

@@ -42,6 +42,11 @@
             <password>${env.GITHUB_TOKEN}</password>
         </server>
         <server>
+            <id>github-mixednutz-spring-social</id>
+            <username>${env.GITHUB_USERNAME}</username>
+            <password>${env.GITHUB_TOKEN}</password>
+        </server>
+        <server>
             <id>github-apfesta-ioutils</id>
             <username>${env.GITHUB_USERNAME}</username>
             <password>${env.GITHUB_TOKEN}</password>
