@@ -3,23 +3,29 @@ package net.mixednutz.app.server;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.Order;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
-import org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
+import org.springframework.security.web.context.DelegatingSecurityContextRepository;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.NullSecurityContextRepository;
-import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
+import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.stereotype.Component;
 import org.w3c.activitypub.security.SignedHttpHeaderAuthenticationFilter;
@@ -32,9 +38,16 @@ import net.mixednutz.app.server.manager.UserService;
 import net.mixednutz.app.server.repository.UserProfileRepository;
 import net.mixednutz.app.server.security.CsrfExpiredAccessDeniedHandler;
 
+import static org.springframework.security.web.util.matcher.AntPathRequestMatcher.antMatcher;
 
+/**
+ * Written for Spring Security 6 (running on 5.8 until the Boot 3 upgrade):
+ * lambda DSL, authorizeHttpRequests, explicit Ant matchers, explicit saving of
+ * the SecurityContext and BREACH-safe (XOR-masked) CSRF tokens.
+ */
+@Configuration
 @EnableWebSecurity
-@EnableGlobalMethodSecurity(jsr250Enabled = true)
+@EnableMethodSecurity(prePostEnabled = false, jsr250Enabled = true)
 public class SecurityConfig {
 
 	@Autowired
@@ -70,6 +83,18 @@ public class SecurityConfig {
 		return authenticationConfiguration.getAuthenticationManager();
 	}
 	
+	/**
+	 * Where a logged-in user's SecurityContext is kept between requests (the
+	 * Spring Security 6 default). Code that logs a user in by hand must save
+	 * the context here: it is no longer saved automatically.
+	 */
+	@Bean
+	public SecurityContextRepository securityContextRepository() {
+		return new DelegatingSecurityContextRepository(
+				new RequestAttributeSecurityContextRepository(),
+				new HttpSessionSecurityContextRepository());
+	}
+	
 	@Bean
 	public DaoAuthenticationProvider daoProvider() {
 		DaoAuthenticationProvider daoProvider = new DaoAuthenticationProvider();
@@ -100,7 +125,7 @@ public class SecurityConfig {
 	@Bean
 	protected SignedHttpHeaderAuthenticationFilter signedHttpHeaderAuthenticationFilter() throws Exception {
 		return new SignedHttpHeaderAuthenticationFilter(
-				new OrRequestMatcher(new AntPathRequestMatcher("/activitypub/**")), 
+				new OrRequestMatcher(antMatcher("/activitypub/**")), 
 				authenticationManager());
 	}
 	
@@ -117,8 +142,10 @@ public class SecurityConfig {
 	@Order(1)
 	public SecurityFilterChain rssFilterChain(HttpSecurity http) throws Exception {
 		http
-			.antMatcher("/rss/**")
-			.authorizeRequests(authorize -> authorize.anyRequest().permitAll())
+			.securityMatcher(antMatcher("/rss/**"))
+			.authorizeHttpRequests(authorize -> authorize
+				.shouldFilterAllDispatcherTypes(true)
+				.anyRequest().permitAll())
 			.securityContext(context -> context.securityContextRepository(new NullSecurityContextRepository()))
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.requestCache(cache -> cache.disable())
@@ -148,70 +175,74 @@ public class SecurityConfig {
 //			new NegatedRequestMatcher(new AntPathRequestMatcher("/embed/**")),
 //			new XFrameOptionsHeaderWriter(XFrameOptionsMode.SAMEORIGIN));
 
+		/*
+		 * Spring Security 6 CSRF defaults: the token is loaded only when a page
+		 * uses it, and each copy written into a page is XOR-masked (BREACH).
+		 * Any masked copy is accepted, so keepAlive.js can keep refreshing it.
+		 */
+		XorCsrfTokenRequestAttributeHandler csrfRequestHandler = new XorCsrfTokenRequestAttributeHandler();
+		csrfRequestHandler.setCsrfRequestAttributeName("_csrf");
+
     	http
-    		.headers().frameOptions().disable()
-//    		.headers()
-//    			.addHeaderWriter(headerWriter)
-    			.and()
-    		.csrf()
-    			.ignoringAntMatchers(new String[]{
-    					"/api/**",
-    					"/activitypub/**"})
-    			.and()
-    		.exceptionHandling()
+    		.headers(headers -> headers
+    			.frameOptions(frameOptions -> frameOptions.disable()))
+    		.csrf(csrf -> csrf
+    			.csrfTokenRequestHandler(csrfRequestHandler)
+    			.ignoringRequestMatchers(
+    					antMatcher("/api/**"),
+    					antMatcher("/activitypub/**")))
+    		.exceptionHandling(exceptions -> exceptions
     			// A stale CSRF token on a form post (page left open past the session
     			// timeout) sends the user back to the page instead of a bare 403
-    			.accessDeniedHandler(new CsrfExpiredAccessDeniedHandler())
-    			.and()
-    		.sessionManagement()
-    			.enableSessionUrlRewriting(false)
-    			.and()
-        	.formLogin()
+    			.accessDeniedHandler(new CsrfExpiredAccessDeniedHandler()))
+    		.securityContext(context -> context
+    			.securityContextRepository(securityContextRepository())
+    			.requireExplicitSave(true))
+    		.sessionManagement(session -> session
+    			.enableSessionUrlRewriting(false))
+        	.formLogin(form -> form
 	        	.loginPage("/login")
 	        	.loginProcessingUrl("/j_spring_security_check")
 //	        	.successHandler(new SavedRequestExceptPhotosSuccessHandler())
-	        	.permitAll()
-	        	.and()
-	        .rememberMe()
+	        	.permitAll())
+	        .rememberMe(rememberMe -> rememberMe
 				.key(rememberMeKey).tokenValiditySeconds(rememberMeTokenValiditySeconds)
-				.userDetailsService(userService)
-	        	.and()
-	        .httpBasic()
-    			.and()
-	        .logout()
-	        	.logoutRequestMatcher(new AntPathRequestMatcher("/logout"))
-	        	.deleteCookies("JSESSIONID")
-	        	.and()
+				.userDetailsService(userService))
+	        .httpBasic(Customizer.withDefaults())
+	        .logout(logout -> logout
+	        	.logoutRequestMatcher(antMatcher("/logout"))
+	        	.deleteCookies("JSESSIONID"))
 //	        .addFilterBefore(signedHttpHeaderAuthenticationFilter(), AnonymousAuthenticationFilter.class)
 //	        .addFilterAfter(lastonlineFilter, AnonymousAuthenticationFilter.class)
-        	.authorizeRequests()
-	        	.antMatchers(
-	        			"/admin_signup",
-	        			"/signup",
-	        			"/about",
-	        			"/chromecast",
-	        			"/oauth/signup**",
-	        			"/social-network-info",
-	        			"/network-info",
-	        			"/mixednutz-info",
-	        			"/lounge",
-	        			"/v1/lounge",
-	        			UserEmailAddressController.REGISTRATION_CONFIRMATION_URL
+        	.authorizeHttpRequests(authorize -> authorize
+        		.shouldFilterAllDispatcherTypes(true)
+	        	.requestMatchers(
+	        			antMatcher("/admin_signup"),
+	        			antMatcher("/signup"),
+	        			antMatcher("/about"),
+	        			antMatcher("/chromecast"),
+	        			antMatcher("/oauth/signup**"),
+	        			antMatcher("/social-network-info"),
+	        			antMatcher("/network-info"),
+	        			antMatcher("/mixednutz-info"),
+	        			antMatcher("/lounge"),
+	        			antMatcher("/v1/lounge"),
+	        			antMatcher(UserEmailAddressController.REGISTRATION_CONFIRMATION_URL)
 	        			).permitAll()
-	        	.antMatchers(
-	        			"/connect/**",
-	        			"/main/**",
-	        			"/v1/main/**",
-	        			"/search/**",
-	        			"/v1/search/**",
-	        			"/settings/**",
-	        			"/**/loggedin/**",
-	        			AuthController.AUTH_THEN_REDIRECT_PREFIX,
-	        			"/**/edit",
-	        			"/event/**",
-	        			"/privacy/**").authenticated()
+	        	.requestMatchers(
+	        			antMatcher("/connect/**"),
+	        			antMatcher("/main/**"),
+	        			antMatcher("/v1/main/**"),
+	        			antMatcher("/search/**"),
+	        			antMatcher("/v1/search/**"),
+	        			antMatcher("/settings/**"),
+	        			antMatcher("/**/loggedin/**"),
+	        			antMatcher(AuthController.AUTH_THEN_REDIRECT_PREFIX),
+	        			antMatcher("/**/edit"),
+	        			antMatcher("/event/**"),
+	        			antMatcher("/privacy/**")).authenticated()
 //	        	.hasRole("MIXEDNUTZ")
-	        	.anyRequest().permitAll();
+	        	.anyRequest().permitAll());
     	if (sslConfigurer!=null) {
     		http.apply(sslConfigurer);
     	}
@@ -224,7 +255,7 @@ public class SecurityConfig {
 
 		@Override
 		public void init(HttpSecurity http) throws Exception {
-			http.requiresChannel().anyRequest().requiresSecure();
+			http.requiresChannel(channel -> channel.anyRequest().requiresSecure());
 		}
 
 	}

@@ -38,7 +38,7 @@ var app = {
   		return new Promise(function(resolve, reject){
 	  		$.ajax({
 					type: 'GET', 
-					url: getRelativePath('/internal/loggedin/user/'),
+					url: getRelativePath('/internal/loggedin/user'),
 					dataType: "json",
 					success: function(data){
 						resolve(data);

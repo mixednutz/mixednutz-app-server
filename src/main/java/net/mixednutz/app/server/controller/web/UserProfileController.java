@@ -2,12 +2,17 @@ package net.mixednutz.app.server.controller.web;
 
 import java.io.IOException;
 
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.Errors;
@@ -37,6 +42,9 @@ public class UserProfileController {
 	@Autowired
 	protected PhotoUploadManager photoUploadManager;
 	
+	@Autowired
+	private SecurityContextRepository securityContextRepository;
+	
 	private String profileForm(@AuthenticationPrincipal User user, Model model) {
 		final UserProfile profile =
 				profileRepository.findById(user.getUserId()).orElse(new UserProfile());
@@ -64,7 +72,8 @@ public class UserProfileController {
 	public String saveProfile(ProfileForm form, Errors errors,
 			@PathVariable String username,
 			@RequestParam("avatar") MultipartFile avatar,
-			@AuthenticationPrincipal final User currentUser, Model model) {			
+			@AuthenticationPrincipal final User currentUser, Model model,
+			HttpServletRequest request, HttpServletResponse response) {			
 		
 		if (!username.equals(currentUser.getUsername())) {
 			throw new AccessDeniedException("That's not yours to edit!");
@@ -97,7 +106,10 @@ public class UserProfileController {
 		//update cached current user:
 		Authentication authentication = 
 				new UsernamePasswordAuthenticationToken(user, user.getPassword(), user.getAuthorities());
-		SecurityContextHolder.getContext().setAuthentication(authentication);
+		SecurityContext context = SecurityContextHolder.createEmptyContext();
+		context.setAuthentication(authentication);
+		SecurityContextHolder.setContext(context);
+		securityContextRepository.saveContext(context, request, response);
 				
 		if (notEquals(form.getBio(), profile.getBio())) {
 			profile.setBio(form.getBio());

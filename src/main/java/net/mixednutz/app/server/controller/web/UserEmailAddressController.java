@@ -5,6 +5,7 @@ import java.time.ZonedDateTime;
 import javax.persistence.EntityManager;
 import javax.persistence.PersistenceContext;
 import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
@@ -12,9 +13,11 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.authentication.WebAuthenticationDetails;
+import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.Errors;
@@ -52,6 +55,9 @@ public class UserEmailAddressController {
 	
 	@Autowired
 	protected UserDetailsService userDetailsService;
+	
+	@Autowired
+	private SecurityContextRepository securityContextRepository;
 	
 	private String emailForm(@AuthenticationPrincipal User user, Model model) {
 		final UserEmailAddress emailAddress =
@@ -110,7 +116,7 @@ public class UserEmailAddressController {
 	}
 	
 	@RequestMapping(value = REGISTRATION_CONFIRMATION_URL, method = RequestMethod.GET)
-	public String confirmRegistration(HttpServletRequest request, Model model, 
+	public String confirmRegistration(HttpServletRequest request, HttpServletResponse response, Model model, 
 			@RequestParam("token") String token) {
 	  
 	    UserEmailAddressVerificationToken verificationToken = userEmailAddressVerificationTokenManager.getVerificationToken(token);
@@ -139,11 +145,11 @@ public class UserEmailAddressController {
 	    	}
 	    }
 
-	    login(userEmailAddress.getUser(), request);
+	    login(userEmailAddress.getUser(), request, response);
 	    return "redirect:/main";
 	}
 	
-	protected void login(User user, HttpServletRequest request) {
+	protected void login(User user, HttpServletRequest request, HttpServletResponse response) {
 	    // generate session if one doesn't exist
 	    request.getSession();
 	    
@@ -158,8 +164,11 @@ public class UserEmailAddressController {
 	    token.setDetails(new WebAuthenticationDetails(request));
 //	    Authentication authenticatedUser = authenticationManager.authenticate(token);
 	
-	    //put authentication
-	    SecurityContextHolder.getContext().setAuthentication(token);
+	    //put authentication, and save it: Spring Security 6 no longer saves it by itself
+	    SecurityContext context = SecurityContextHolder.createEmptyContext();
+	    context.setAuthentication(token);
+	    SecurityContextHolder.setContext(context);
+	    securityContextRepository.saveContext(context, request, response);
 	}
 	
 	/**
