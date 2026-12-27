@@ -7,13 +7,17 @@ import java.time.Duration;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.ApplicationContext;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
 import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+
+import net.mixednutz.app.server.web.TrailingSlashRedirectFilter;
 
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
@@ -26,6 +30,19 @@ public class WebConfig implements WebMvcConfigurer {
 	
 	@Autowired
 	ApplicationContext ctx;
+	
+	/**
+	 * Runs before everything else, Spring Security included, so "/x/" is sent
+	 * to "/x" before any other rule looks at it.
+	 */
+	@Bean
+	public FilterRegistrationBean<TrailingSlashRedirectFilter> trailingSlashRedirectFilter() {
+		FilterRegistrationBean<TrailingSlashRedirectFilter> registration =
+				new FilterRegistrationBean<>(new TrailingSlashRedirectFilter());
+		registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
+		registration.addUrlPatterns("/*");
+		return registration;
+	}
 	
 	@Override
 	public void addResourceHandlers(ResourceHandlerRegistry registry) {
