@@ -27,6 +27,7 @@ import net.mixednutz.app.server.entity.UserProfile;
 import net.mixednutz.app.server.io.domain.PersistableMultipartFile;
 import net.mixednutz.app.server.io.manager.PhotoUploadManager;
 import net.mixednutz.app.server.io.manager.PhotoUploadManager.Size;
+import net.mixednutz.app.server.format.SimpleHtmlCleaner;
 import net.mixednutz.app.server.repository.UserProfileRepository;
 import net.mixednutz.app.server.repository.UserRepository;
 
@@ -44,6 +45,9 @@ public class UserProfileController {
 	
 	@Autowired
 	private SecurityContextRepository securityContextRepository;
+	
+	@Autowired
+	private SimpleHtmlCleaner simpleHtmlCleaner;
 	
 	private String profileForm(@AuthenticationPrincipal User user, Model model) {
 		final UserProfile profile =
@@ -117,8 +121,9 @@ public class UserProfileController {
 		if (notEquals(form.getLocation(), profile.getLocation())) {
 			profile.setLocation(form.getLocation());
 		}
-		if (notEquals(form.getPronouns(), profile.getPronouns())) {
-			profile.setPronouns(form.getPronouns());
+		String pronouns = simpleHtmlCleaner.removeMarkup(form.getPronouns());
+		if (notEquals(pronouns, profile.getPronouns())) {
+			profile.setPronouns(pronouns);
 		}
 		if (notEquals(form.getWebsite(), profile.getWebsite())) {
 			profile.setWebsite(form.getWebsite());

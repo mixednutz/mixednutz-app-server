@@ -134,7 +134,7 @@
 				</div>
 				<div class="col-xs-12 col-sm-10 author-info ">
 					<h3 class="author-title" th:text="${author.username}"><span>username</span></h3>
-					<span th:text="${profile.bio}">bio</span>
+					<span th:with="cleanBio=${@simpleHtmlCleaner.clean(profile.bio)}" th:utext="${cleanBio}">bio</span>
 					<div class="content-socmed-author">
 						<!-- <span class="socmed-author socmed-author-email"><a href="#" target="_blank" ><i class="fa fa-envelope fa-2x"></i></a></span> -->
 						<span class="socmed-author socmed-author-rss"><a th:href="@{|/rss/${author.username}|}" target="_blank" ><i class="fas fa-rss fa-2x"></i></a></span> 

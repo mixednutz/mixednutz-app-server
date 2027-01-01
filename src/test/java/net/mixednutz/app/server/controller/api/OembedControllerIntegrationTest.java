@@ -32,6 +32,8 @@ import net.mixednutz.app.server.entity.OembedFilterAllowlist;
 import net.mixednutz.app.server.entity.Oembeds;
 import net.mixednutz.app.server.entity.User;
 import net.mixednutz.app.server.entity.post.journal.Journal;
+import net.mixednutz.app.server.format.SafeHtmlFilter;
+import net.mixednutz.app.server.format.SimpleHtmlCleaner;
 import net.mixednutz.app.server.manager.EmojiManager;
 import net.mixednutz.app.server.manager.ReactionManager;
 import net.mixednutz.app.server.manager.TagManager;
@@ -50,7 +52,7 @@ import net.mixednutz.app.server.security.LastonlineFilter;
 @ExtendWith(SpringExtension.class)
 @WebMvcTest(value=OembedController.class)
 @Import({
-	ApiManagerImpl.class, NetworkInfoConfig.class, JournalEntityConverter.class,
+	ApiManagerImpl.class, SimpleHtmlCleaner.class, SafeHtmlFilter.class, NetworkInfoConfig.class, JournalEntityConverter.class,
 	Oembeds.class, ExternalContentManagerImpl.class, ThemoviedbApi.class,
 	SecurityConfig.class})
 @TestPropertySource(properties="themoviedb.apikey=test")

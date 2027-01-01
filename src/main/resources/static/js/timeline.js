@@ -588,7 +588,7 @@ function buildInternalTimelineElement(element) {
 	//preview.css('display','none');
 	var paneBody = preview.find(".pane-body");
 	var oembedDiv = preview.find(".oembed").remove();
-	paneBody.find(".title").html(element.title);
+	paneBody.find(".title").text(element.title);
  	paneBody.find(".description").html(element.description);
  	preview.find("a.pane").attr({
 			"href":element.url});

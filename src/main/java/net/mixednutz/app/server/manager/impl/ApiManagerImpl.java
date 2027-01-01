@@ -47,6 +47,8 @@ import net.mixednutz.app.server.entity.UserProfile;
 import net.mixednutz.app.server.entity.Visibility;
 import net.mixednutz.app.server.entity.post.Post;
 import net.mixednutz.app.server.entity.post.PostComment;
+import net.mixednutz.app.server.format.SafeHtmlFilter;
+import net.mixednutz.app.server.format.SimpleHtmlCleaner;
 import net.mixednutz.app.server.manager.ApiElementConverter;
 import net.mixednutz.app.server.manager.ApiManager;
 import net.mixednutz.app.server.manager.ReactionManager;
@@ -66,6 +68,12 @@ public class ApiManagerImpl implements ApiManager{
 	
 	@Autowired
 	private Collection<ApiElementConverter<?>> apiElementConverters;
+	
+	@Autowired
+	private SimpleHtmlCleaner simpleHtmlCleaner;
+	
+	@Autowired
+	private SafeHtmlFilter safeHtmlFilter;
 	
 	private static final String APPLICATION_JSON_OEMBED = "application/json+oembed";
 	
@@ -211,6 +219,13 @@ public class ApiManagerImpl implements ApiManager{
 			}
 		}
 		this.copyWithApiElementConverters(api, entity, viewer, baseUrl);
+		if (entity instanceof PostComment) {
+			//The converters set the description to the comment as it was saved
+			api.setDescription(simpleHtmlCleaner.clean(api.getDescription()));
+		} else if (entity instanceof Post) {
+			//Feeds put the description in the page as HTML
+			api.setDescription(safeHtmlFilter.filter(api.getDescription()));
+		}
 		return api;
 	}
 
@@ -245,7 +260,7 @@ public class ApiManagerImpl implements ApiManager{
 		api.setPostedByUser(toUser(entity.getAuthor(), baseUrl));
 		api.setPostedOnDate(entity.getDateCreated());
 		api.setUpdatedOnDate(entity.getDateUpdated());
-		api.setDescription(entity.getBody());
+		api.setDescription(simpleHtmlCleaner.clean(entity.getBody()));
 		api.setAlternateLinks(new ArrayList<>());
 		api.getAlternateLinks().add(new AlternateLink(
 				getOembedUri(api.getUrl()), APPLICATION_JSON_OEMBED));
@@ -321,7 +336,7 @@ public class ApiManagerImpl implements ApiManager{
 		
 		public UserWrapper addProfile(UserProfile profile) {
 			if (profile!=null) {
-				this.profile = new UserProfileWrapper(profile);
+				this.profile = new UserProfileWrapper(profile, simpleHtmlCleaner);
 			}
 			return this;
 		}
@@ -382,10 +397,12 @@ public class ApiManagerImpl implements ApiManager{
 	public static class UserProfileWrapper extends UserProfile implements IUserProfile {
 		
 		final private UserProfile userProfile;
+		final private SimpleHtmlCleaner htmlCleaner;
 
-		public UserProfileWrapper(UserProfile userProfile) {
+		public UserProfileWrapper(UserProfile userProfile, SimpleHtmlCleaner htmlCleaner) {
 			super();
 			this.userProfile = userProfile;
+			this.htmlCleaner = htmlCleaner;
 		}
 
 		public String getLocation() {
@@ -393,11 +410,11 @@ public class ApiManagerImpl implements ApiManager{
 		}
 
 		public String getBio() {
-			return userProfile.getBio();
+			return htmlCleaner.clean(userProfile.getBio());
 		}
 
 		public String getPronouns() {
-			return userProfile.getPronouns();
+			return htmlCleaner.removeMarkup(userProfile.getPronouns());
 		}
 
 		public String getWebsite() {
