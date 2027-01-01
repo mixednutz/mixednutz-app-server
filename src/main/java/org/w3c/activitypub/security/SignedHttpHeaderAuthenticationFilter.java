@@ -4,10 +4,10 @@ import java.io.IOException;
 import java.net.URI;
 import java.util.Iterator;
 
-import javax.servlet.FilterChain;
-import javax.servlet.ServletException;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -34,7 +34,7 @@ public class SignedHttpHeaderAuthenticationFilter extends AbstractAuthentication
 	
 		//Extract necessary request properties for verifying signatures
 		URI destination = URI.create(request.getRequestURL().toString());
-		HttpMethod method = HttpMethod.resolve(request.getMethod());
+		HttpMethod method = HttpMethod.valueOf(request.getMethod());
 		HttpHeaders headers = new HttpHeaders();
 		for (Iterator<String> it = request.getHeaderNames().asIterator(); it.hasNext();) {
 			String headerName = it.next();

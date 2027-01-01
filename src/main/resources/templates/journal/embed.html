@@ -30,7 +30,7 @@
 			<div class="elements">
 				<div id="template_Journal" class="element">
 				
-				<div class="col-lg-8" th:replace="journal/fragments_journal :: journal_embed">
+				<div class="col-lg-8" th:replace="~{journal/fragments_journal :: journal_embed}">
 				Journal Template Here
 	            </div>
 	  			
@@ -42,7 +42,7 @@
 	<!-- JQuery 
 	================================================== -->
 	<script th:src="@{|/webjars/jquery/jquery.min.js|}"></script>
-	<script th:include="header :: navbar_js"></script>
+	<script th:replace="~{header :: navbar_js}"></script>
 	
 	<!-- Bootstrap core JavaScript
     ================================================== -->
@@ -52,7 +52,7 @@
 	<!-- Google Analytics JavaScript 
  	================================================== -->
     <script async th:src="@{|https://www.googletagmanager.com/gtag/js?id=#{google.analytics.trackingId}|}"></script>
-    <script th:replace="google_analytics :: tracking"></script>
+    <script th:replace="~{google_analytics :: tracking}"></script>
     
 </body>
 </html>

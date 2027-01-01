@@ -1,6 +1,6 @@
 package net.mixednutz.app.server.controller.web;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.util.AntPathMatcher;

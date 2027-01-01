@@ -7,7 +7,7 @@
   <body>
  
   		
-	<div th:fragment="loginform" >
+	<th:block th:fragment="loginform">
 	    <div th:if="${param.error}" class="alert alert-danger" th:text="#{login.form.error}">    
 	        Invalid username and password.
 	    </div>
@@ -32,7 +32,7 @@
 	    </form>
 	    
 	   	
-    </div>
+    </th:block>
   	
   
   </body>

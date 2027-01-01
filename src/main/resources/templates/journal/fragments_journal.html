@@ -6,7 +6,7 @@
 
   <body>
   
-  	<div th:fragment="newJournalForm_model">
+  	<th:block th:fragment="newJournalForm_model">
 		<div class="modal-header">
 			<button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
 			<h4>New Journal</h4>
@@ -75,7 +75,7 @@
 						<input id="newjournal_summary" class="form-control" th:field="*{description}" size="50" type="text" placeholder="Short summary of your journal..."/>
 					</div>
 				</div>
-				<div class="journal-options col-xs-12 col-md-4" th:include="common/fragments_forms :: post_options (${newpost}, ${ {'Journal':journalCrosspostFeeds} }, true, false, true, true, true, false)">
+				<div class="journal-options col-xs-12 col-md-4" th:insert="~{common/fragments_forms :: post_options (${newpost}, ${ {'Journal':journalCrosspostFeeds} }, true, false, true, true, true, false)}">
 					journal-options
 				</div>
 			</div>
@@ -89,14 +89,14 @@
 		</div>
 		</form>
 		
-	</div>
+	</th:block>
 	<script th:fragment="newJournalForm_JS" >
 	$('#editor').wysiwyg();
 	$('#journal-submit-btn').hide();
 	</script>
 	
 	
-	<div th:fragment="editJournalForm_model">
+	<th:block th:fragment="editJournalForm_model">
 		<div class="modal-header">
 			<button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
 			<h4>Edit Journal</h4>
@@ -166,7 +166,7 @@
 						<input class="form-control" th:field="*{description}" size="50" type="text" placeholder="Short summary of your journal..."/>
 					</div>
 				</div>
-				<div class="journal-options col-xs-12 col-md-4" th:include="common/fragments_forms :: post_options (${journal}, ${ {:} }, true, false, true, true, false, true)">
+				<div class="journal-options col-xs-12 col-md-4" th:insert="~{common/fragments_forms :: post_options (${journal}, ${ {:} }, true, false, true, true, false, true)}">
 					journal-options
 				</div>
 			</div>
@@ -198,7 +198,7 @@
 			}
 		}
 		</script>
-	</div>
+	</th:block>
 	<script th:fragment="editJournalForm_JS" th:inline="javascript">
 	/*<![CDATA[*/
 	var body = /*[[${journal.body}]]*/ "";
@@ -208,7 +208,7 @@
 	/*]]>*/
 	</script>
 	
-	<div th:fragment="scheduleEditJournalForm_model">
+	<th:block th:fragment="scheduleEditJournalForm_model">
 		<div class="modal-header">
 			<button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
 			<h4>Schedule Journal Edit</h4>
@@ -228,7 +228,7 @@
 					<p>The only fields that can be scheduled are to the right.</p>
 					
 				</div>
-				<div class="journal-options col-xs-12 col-md-4" th:include="common/fragments_forms :: post_options (${journal}, ${ {:} }, true, true, false, false, true, true)">
+				<div class="journal-options col-xs-12 col-md-4" th:insert="~{common/fragments_forms :: post_options (${journal}, ${ {:} }, true, true, false, false, true, true)}">
 					journal-options
 				</div>
 			</div>
@@ -242,7 +242,7 @@
 		</div>
 		</form>
 		
-	</div>
+	</th:block>
 	<script th:fragment="scheduleEditJournalForm_JS" th:inline="javascript">
 	/*<![CDATA[*/
 	$('#journal-schedule-update-btn').hide();
@@ -250,7 +250,7 @@
 	</script>
 	
 	
-	<div th:fragment="deleteJournalForm_model">
+	<th:block th:fragment="deleteJournalForm_model">
 		<div class="modal-header">
 			<button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
 			<h4>Delete Entry</h4>
@@ -269,7 +269,7 @@
 		</div>
 		</form>
 		
-	</div>
+	</th:block>
 	
 	<div th:fragment="journal_embed" class="Journal">
 		
@@ -291,13 +291,13 @@
 				</div>
 			</div>
 			<!-- Tags -->
-	  		<div th:include="common/fragments_tags :: tags (${journal.uri})">tags</div>
+	  		<div th:insert="~{common/fragments_tags :: tags (${journal.uri})}">tags</div>
 			<!-- Reactions -->
-			<div th:include="common/fragments_reactions :: reactions (${journal.reactions}, ${reactionScores}, ${journal.uri}, null)">reactions</div>
+			<div th:insert="~{common/fragments_reactions :: reactions (${journal.reactions}, ${reactionScores}, ${journal.uri}, null)}">reactions</div>
         
 	</div>
   
-  	<div th:fragment="journal">
+  	<th:block th:fragment="journal">
 		<!-- Blog Post --> 
 		
         <!-- Title -->
@@ -311,7 +311,7 @@
         <hr/>
         
         <!-- Visibility -->
-  		<div th:include="common/fragments_visibility :: visibility (${journal.visibility})">visibility</div>
+  		<div th:insert="~{common/fragments_visibility :: visibility (${journal.visibility})}">visibility</div>
 
         <!-- Date/Time --> 
         <p>
@@ -328,9 +328,9 @@
        	</div>
 
 		<!-- Tags -->
-  		<div th:include="common/fragments_tags :: tags (${journal.uri})">tags</div>
+  		<div th:insert="~{common/fragments_tags :: tags (${journal.uri})}">tags</div>
 		<!-- Reactions -->
-		<div th:include="common/fragments_reactions :: reactions (${journal.reactions}, ${reactionScores}, ${journal.uri}, null)">reactions</div>
+		<div th:insert="~{common/fragments_reactions :: reactions (${journal.reactions}, ${reactionScores}, ${journal.uri}, null)}">reactions</div>
         
   		
 		<hr sec:authorize="isAuthenticated()" th:if="${#authentication.principal.userId}==${journal.author.userId}" />
@@ -346,7 +346,7 @@
 				
         <hr/>
 
-        <div sec:authorize="!isAuthenticated()" th:replace="google_adsense :: horizontal_ad"></div>
+        <div sec:authorize="!isAuthenticated()" th:replace="~{google_adsense :: horizontal_ad}"></div>
 				
         <hr/>
 
@@ -359,32 +359,32 @@
   		<div include="common/modules_common :: tags (${journal.uri})">tags</div>
 				
 		<!-- Author Box -->
-		<div th:include="profile/fragments_profile :: authorBio (${profile}, ${journal.author})">authorBox</div>
+		<div th:insert="~{profile/fragments_profile :: authorBio (${profile}, ${journal.author})}">authorBox</div>
 
         <!-- Blog Comments -->
 
         <!-- Comments Form -->
-        <div th:replace="common/fragments_comments::post_comment_form(${journal},'Leave a Comment')">Reply Form</div>
+        <div th:replace="~{common/fragments_comments::post_comment_form(${journal},'Leave a Comment')}">Reply Form</div>
         
         <hr/>
 
         <!-- Posted Comments -->
-        <div id="comments" class="comments" th:include="common/fragments_comments :: post_comments (${journal})">Comments</div>
+        <div id="comments" class="comments" th:insert="~{common/fragments_comments :: post_comments (${journal})}">Comments</div>
             
         <hr/>
         
-        <div sec:authorize="!isAuthenticated()" th:replace="google_adsense :: horizontal_ad"></div>
+        <div sec:authorize="!isAuthenticated()" th:replace="~{google_adsense :: horizontal_ad}"></div>
 		
-	</div>
+	</th:block>
 	
-	<div th:fragment="recentPosts (posts)">
+	<th:block th:fragment="recentPosts (posts)">
 		<ul class="list-group">
 			<li th:each="recentPost : ${posts}" class="list-group-item">
 				<a th:href="@{|${recentPost.uri}|}" href="#" th:text="${recentPost.title}">Cras justo odio</a>
 				<small><time th:datetime="${#temporals.formatISO(recentPost.postedOnDate)}" th:text="${#temporals.format(recentPost.postedOnDate, #messages.msg('date.format.full'))}">November 11, 2014</time></small>
 			</li>
 		</ul>
-	</div>
+	</th:block>
 	
   
   </body>

@@ -31,7 +31,6 @@ public class SocialConfig {
 
 	private ConnectionFactoryRegistry registry;
 	
-	@Autowired
 	@Bean
 	public NewExternalCredentialsController.NewExternalCredentialsCallback externalCredentialsCallback(
 			ExternalCredentialsRepository credentialsRepository,
@@ -53,7 +52,6 @@ public class SocialConfig {
 	 * @param connectionFactories
 	 * @return
 	 */
-	@Autowired
 	@Bean
 	public ConnectionFactoryLocator connectionFactoryLocator(List<ConnectionFactory<?>> connectionFactories) {
 		registry = new ConnectionFactoryRegistry();
@@ -72,7 +70,6 @@ public class SocialConfig {
 		return registry;
 	}
 	
-	@Autowired
 	@Bean
     public UsersConnectionRepository usersConnectionRepository() {
         return new InMemoryUsersConnectionRepository(registry);

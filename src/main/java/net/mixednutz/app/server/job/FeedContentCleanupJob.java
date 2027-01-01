@@ -6,10 +6,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
-import javax.persistence.EntityManager;
-import javax.persistence.PersistenceContext;
-import javax.persistence.metamodel.EntityType;
-import javax.persistence.metamodel.Metamodel;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.metamodel.EntityType;
+import jakarta.persistence.metamodel.Metamodel;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -39,8 +39,8 @@ import net.mixednutz.app.server.repository.ExternalFeedRepository;
  * references as a crosspost</li>
  * <li>Rows saved as CROSSPOST or USER (the feed account's own timeline)</li>
  * <li>Posts by the feed's own account, whatever the row's type. FeedPoller's
- * save is a merge, so a later home poll overwrites a USER or CROSSPOST row's
- * type with HOME</li>
+ * save is a merge, so a later home poll overwrites a CROSSPOST row's type with
+ * HOME</li>
  * <li>Posts whose author can't be read (kept rather than guessed at)</li>
  * </ul>
  * Stored post bodies (x_content) that no feed row points to any more are

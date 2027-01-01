@@ -3,8 +3,8 @@ package net.mixednutz.app.server.job;
 import java.util.HashMap;
 import java.util.Map;
 
-import javax.persistence.EntityManager;
-import javax.persistence.PersistenceContext;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,7 +45,10 @@ public class FeedPoller {
 	
 	private TransactionTemplate transactionTemplate;
 	
+	/** Where each feed's next home timeline poll continues */
 	private Map<AbstractFeed, IPageRequest<Object>> nextPages = new HashMap<>();
+	/** Where each feed's next user timeline poll continues */
+	private Map<AbstractFeed, IPageRequest<Object>> nextUserPages = new HashMap<>();
 	
 	@Autowired
 	public void setTransactionManager(PlatformTransactionManager transactionManager) {
@@ -65,7 +68,7 @@ public class FeedPoller {
 		for (AbstractFeed feed: getActiveFeeds()) {
 			try {
 				IPageRequest<Object> nextPage = transactionTemplate.execute(status -> pollFeed(feed));
-				rememberNextPage(feed, nextPage);
+				rememberNextPage(nextPages, feed, nextPage);
 			} catch (Exception e) {
 				LOG.error("{} Feed {} poll failed", feed.getProviderId(), feed.getFeedId(), e);
 			}
@@ -85,7 +88,7 @@ public class FeedPoller {
 			if (!VisibilityType.PRIVATE.equals(feed.getVisibility())) {
 				try {
 					IPageRequest<Object> nextPage = transactionTemplate.execute(status -> pollUserFeed(feed));
-					rememberNextPage(feed, nextPage);
+					rememberNextPage(nextUserPages, feed, nextPage);
 				} catch (Exception e) {
 					LOG.error("{} Feed {} poll failed", feed.getProviderId(), feed.getFeedId(), e);
 				}
@@ -128,11 +131,11 @@ public class FeedPoller {
 			return null; // deleted since the poll started
 		}
 		IPage<?,Object> page;
-		if (!nextPages.containsKey(feed)) {
+		if (!nextUserPages.containsKey(feed)) {
 			LOG.info("Polling Feed:{}", feed.getFeedId());
 			page = externalFeedManager.pollUserTimeline(feed);
 		} else {
-			IPageRequest<String> nextPageStr = toStringPageRequest(nextPages.get(feed));
+			IPageRequest<String> nextPageStr = toStringPageRequest(nextUserPages.get(feed));
 			LOG.info("Polling Feed:{} With Page:{}", feed.getFeedId(), nextPageStr);
 			page = externalFeedManager.pollUserTimeline(feed, nextPageStr);
 		}
@@ -167,9 +170,10 @@ public class FeedPoller {
 	 * rolled-back poll is retried from the same place instead of skipping the
 	 * items it failed to save.
 	 */
-	private void rememberNextPage(AbstractFeed feed, IPageRequest<Object> nextPage) {
+	private void rememberNextPage(Map<AbstractFeed, IPageRequest<Object>> pages, 
+			AbstractFeed feed, IPageRequest<Object> nextPage) {
 		if (nextPage!=null) {
-			nextPages.put(feed, nextPage);
+			pages.put(feed, nextPage);
 		}
 	}
 	

@@ -13,7 +13,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>2.7.18</version>
+		<version>3.5.16</version>
 		<relativePath /> <!-- lookup parent from repository -->
 	</parent>
 	
@@ -72,16 +72,14 @@
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 		<java.version>17</java.version>
-		<!-- Spring Security 5.8 is the bridge to 6: it runs on Boot 2.7 and has the 6.x API. Drop at Boot 3. -->
-		<spring-security.version>5.8.16</spring-security.version>
 		<aws-sdk.version>2.59.2</aws-sdk.version>
 		
-		<mixednutz-app-core.version>2.1.23.4</mixednutz-app-core.version>
-		<mixednutz-app-series.version>2.1.26.2</mixednutz-app-series.version>
-		<mixednutz-java-clients.version>2.2.3</mixednutz-java-clients.version>
+		<mixednutz-app-core.version>2.1.24</mixednutz-app-core.version>
+		<mixednutz-app-series.version>2.1.27</mixednutz-app-series.version>
+		<mixednutz-java-clients.version>2.2.5</mixednutz-java-clients.version>
 		<io-utils.version>0.2.3</io-utils.version>
 	
-		<version.spring-social>1.1.6.1</version.spring-social>
+		<version.spring-social>2.0.1</version.spring-social>
 		
 		<version.themoviedb-api>1.12</version.themoviedb-api>
 		
@@ -228,7 +226,7 @@
 		<!-- Thymeleaf -->
 		<dependency>
 			<groupId>org.thymeleaf.extras</groupId>
-			<artifactId>thymeleaf-extras-springsecurity5</artifactId>	
+			<artifactId>thymeleaf-extras-springsecurity6</artifactId>	
   		</dependency>
   		<!-- Commons Codec for the Base64 authorization -->
   		<dependency>

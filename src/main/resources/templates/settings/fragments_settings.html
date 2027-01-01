@@ -5,7 +5,7 @@
 
   <body>
 
-	<div th:fragment="profile_settings">
+	<th:block th:fragment="profile_settings">
 		
 		<form th:action="@{|/settings|}" th:object="${form}" method="post">
 		
@@ -134,7 +134,7 @@
 		<hr/>
 		
 		<div th:each="fragmentName : ${componentFragments}">
-			<div th:include="__${fragmentName}__"></div>
+			<div th:insert="~{__${fragmentName}__}"></div>
 		</div>
 		
 		<div id="feed_visibility_templates" class="hidden">
@@ -154,7 +154,7 @@
 		</div>
 		
 		</div>
-	</div>
+	</th:block>
 	
    	
   

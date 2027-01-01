@@ -41,19 +41,19 @@
 	<meta name="_csrf" th:content="${_csrf.token}"/>
 	<meta name="_csrf_header" th:content="${_csrf.headerName}"/>
 	
-	<script th:replace="google_adsense :: tracking"></script>
+	<script th:replace="~{google_adsense :: tracking}"></script>
 </head>
 <body>
 
 	<!-- Banner -->
-	<div th:replace="header :: navbar">navbar</div>
+	<div th:replace="~{header :: navbar}">navbar</div>
 	
 	<div class="container">
 	
 		<!-- New Feed Form -->
 		<div id="newFeedModal" class="modal fade" tabindex="-1" role="dialog">
 			<div>
-				<div class="modal-content" th:include="feeds/fragments_feed :: newAccountForm_model">
+				<div class="modal-content" th:insert="~{feeds/fragments_feed :: newAccountForm_model}">
 				</div>
 			</div>
 		</div>
@@ -61,7 +61,7 @@
 		<!-- New Journal Form -->
 		<div id="newJournalModal" class="modal container fade" tabindex="-1" role="dialog">
 			<div>
-				<div class="modal-content" th:include="journal/fragments_journal :: newJournalForm_model">
+				<div class="modal-content" th:insert="~{journal/fragments_journal :: newJournalForm_model}">
 				</div>
 			</div>
 		</div>
@@ -71,12 +71,12 @@
 			th:id="${fragment[0]}" 
 			class="modal container fade" tabindex="-1" role="dialog">
 			<div>
-				<div class="modal-content" th:include="__${fragment[1]}__">
+				<div class="modal-content" th:insert="~{__${fragment[1]}__}">
 				</div>
 			</div>
 		</div>
 		
-      <div th:replace="main/fragments_main :: timeline">timeline</div>
+      <div th:replace="~{main/fragments_main :: timeline}">timeline</div>
 
     </div>
 
@@ -96,10 +96,6 @@
 	================================================== -->
 	<script th:src="@{|/webjars/jQuery.Hotkeys/jquery.hotkeys.js|}"></script>
 	
-	<!-- JQuery UI JavaScript
-	================================================== -->
-	<script th:src="@{|/webjars/jquery-ui/jquery-ui.min.js|}"></script>
-	
 	<!-- Bootstrap WYSIWYG
 	================================================== -->
 	<script th:src="@{|/webjars/bootstrap-wysiwyg-steveathon/js/bootstrap-wysiwyg.min.js|}"></script>
@@ -112,10 +108,6 @@
     ================================================== -->
     <script th:src="@{|/webjars/bootstrap-modal/js/bootstrap-modalmanager.js|}"></script>
     <script th:src="@{|/webjars/bootstrap-modal/js/bootstrap-modal.js|}"></script>
-    
-    <!-- Modernizr JavaScript
-	================================================== -->
-	<script th:src="@{|/webjars/modernizr/modernizr.min.js|}"></script>
     
     <!-- IDB-Keyval -->
     <script th:src="@{|/webjars/idb-keyval/dist/idb-keyval-iife.js|}"></script>
@@ -130,25 +122,25 @@
   	var feedTimelineNextpageUrl = /*[[@{|/internal/feeds/timeline/nextpage|}]]*/ "/internal/feeds/timeline/nextpage";
   	/*]]>*/
   	</script>
-  	<script th:replace="header :: navbar_js"></script>
+  	<script th:replace="~{header :: navbar_js}"></script>
  	<script type="text/javascript" th:src="@{|/js/timeline.js|}" src="../js/timeline.js"></script>
- 	<script th:replace="common/fragments_js :: common"></script>
- 	<script th:replace="common/fragments_js :: feed_timeline"></script>
- 	<script th:replace="common/fragments_js :: timeline"></script>
- 	<script th:replace="common/fragments_forms :: post_options_JS"></script>
- 	<script th:replace="feeds/fragments_feed :: newAccountForm_JS"></script>
- 	<script th:include="journal/fragments_journal :: newJournalForm_JS"></script>
+ 	<script th:replace="~{common/fragments_js :: common}"></script>
+ 	<script th:replace="~{common/fragments_js :: feed_timeline}"></script>
+ 	<script th:replace="~{common/fragments_js :: timeline}"></script>
+ 	<script th:replace="~{common/fragments_forms :: post_options_JS}"></script>
+ 	<script th:replace="~{feeds/fragments_feed :: newAccountForm_JS}"></script>
+ 	<script th:replace="~{journal/fragments_journal :: newJournalForm_JS}"></script>
  	<script type="text/javascript" th:src="@{|/js/journal.js|}" src="../js/journal.js"></script>
  	<script type="text/javascript" th:src="@{|/js/series.js|}" src="../js/series.js"></script>
  	<script type="text/javascript" th:src="@{|/js/pwa.js|}" src="../js/pwa.js"></script>
  	<script type="text/javascript" th:src="@{|/js/pwa_main.js|}" src="../js/pwa_main.js"></script>
     <div class="componentScriptTemplates" th:each="fragmentName : ${componentScriptTemplates}">
-		<script th:include="__${fragmentName}__" type="text/javascript"></script>
+		<script th:replace="~{__${fragmentName}__}"></script>
 	</div>
     
     <!-- Google Analytics JavaScript 
  	================================================== -->
 	<script async th:src="@{|https://www.googletagmanager.com/gtag/js?id=#{google.analytics.trackingId}|}"></script>
-    <script th:replace="google_analytics :: tracking"></script>
+    <script th:replace="~{google_analytics :: tracking}"></script>
 </body>
 </html>

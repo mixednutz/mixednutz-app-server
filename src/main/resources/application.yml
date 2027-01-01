@@ -24,6 +24,12 @@ spring:
 
   web.resources.addMappings: false
 
+  # Keep storing dates in the JVM's time zone, like Hibernate 5 did. Hibernate 6 switches to UTC
+  # (the first setting covers ZonedDateTime, the second Instant), which would shift existing dates.
+  jpa.properties.hibernate:
+    timezone.default_storage: NORMALIZE
+    type.preferred_instant_jdbc_type: TIMESTAMP
+
 site.settings.uniqueId: 1
 
 rememberMe:
@@ -186,7 +192,7 @@ spring:
   jpa: 
     properties: 
       hibernate: 
-        dialect: org.hibernate.dialect.MySQL8Dialect
+        dialect: org.hibernate.dialect.MySQLDialect
 
   sql:
     init:

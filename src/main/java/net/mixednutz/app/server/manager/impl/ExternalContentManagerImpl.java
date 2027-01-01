@@ -16,9 +16,9 @@ import java.util.Optional;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
-import javax.annotation.PostConstruct;
+import jakarta.annotation.PostConstruct;
 import javax.imageio.ImageIO;
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.jsoup.Connection.Response;
 import org.jsoup.Jsoup;
@@ -31,6 +31,7 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -294,7 +295,7 @@ public class ExternalContentManagerImpl implements ExternalContentManager {
 				} else {
 					response = restTemplate.getForEntity(url, Oembeds.Oembed.class, urlVariables);
 				}
-				HttpStatus status = response.getStatusCode();
+				HttpStatusCode status = response.getStatusCode();
 				if (!status.is2xxSuccessful()) {
 					return parseError(sourceId, response);
 				}

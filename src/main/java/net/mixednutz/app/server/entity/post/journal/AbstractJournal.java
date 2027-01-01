@@ -1,9 +1,11 @@
 package net.mixednutz.app.server.entity.post.journal;
 
-import javax.persistence.Column;
-import javax.persistence.Lob;
-import javax.persistence.MappedSuperclass;
-import javax.persistence.Transient;
+import jakarta.persistence.Column;
+import jakarta.persistence.Lob;
+import jakarta.persistence.MappedSuperclass;
+import jakarta.persistence.Transient;
+
+import org.hibernate.Length;
 
 import net.mixednutz.app.server.entity.post.AbstractPost;
 import net.mixednutz.app.server.entity.post.AbstractPostComment;
@@ -34,7 +36,7 @@ public abstract class AbstractJournal<C extends AbstractPostComment> extends Abs
 		return subjectKey;
 	}
 	@Lob
-	@Column(name="body")
+	@Column(name="body", length=Length.LONG32)
 //	@Column(name="body", columnDefinition="LONGTEXT")
 	public String getBody() {
 		return body;

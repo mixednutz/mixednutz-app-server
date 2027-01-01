@@ -53,7 +53,7 @@
 	<!-- JQuery 
 	================================================== -->
 	<script th:src="@{|/webjars/jquery/jquery.min.js|}"></script>
-	<script th:include="header :: navbar_js"></script>
+	<script th:replace="~{header :: navbar_js}"></script>
 	
 	<!-- Bootstrap core JavaScript
     ================================================== -->
@@ -63,7 +63,7 @@
 	<!-- Google Analytics JavaScript 
  	================================================== -->
     <script async th:src="@{|https://www.googletagmanager.com/gtag/js?id=#{google.analytics.trackingId}|}"></script>
-    <script th:replace="google_analytics :: tracking"></script>
+    <script th:replace="~{google_analytics :: tracking}"></script>
     
 </body>
 </html>

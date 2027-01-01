@@ -1,8 +1,8 @@
 package net.mixednutz.app.server.entity.post.journal;
 
-import javax.persistence.DiscriminatorValue;
-import javax.persistence.Entity;
-import javax.persistence.OneToOne;
+import jakarta.persistence.DiscriminatorValue;
+import jakarta.persistence.Entity;
+import jakarta.persistence.OneToOne;
 
 import net.mixednutz.app.server.entity.post.AbstractScheduledPost;
 import net.mixednutz.app.server.entity.post.Post;

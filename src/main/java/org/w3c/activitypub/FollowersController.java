@@ -78,7 +78,7 @@ public class FollowersController {
 		orderedcollection.setItems(followerIds);
 		
 		orderedcollection.setId(UriComponentsBuilder
-				.fromHttpUrl(networkInfo.getBaseUrl()+URI_PREFIX+ActivityPubManager.USER_FOLLOWERS_ENDPOINT)
+				.fromUriString(networkInfo.getBaseUrl()+URI_PREFIX+ActivityPubManager.USER_FOLLOWERS_ENDPOINT)
 				.buildAndExpand(Map.of("username",username)).toUri());
 		
 		return orderedcollection;

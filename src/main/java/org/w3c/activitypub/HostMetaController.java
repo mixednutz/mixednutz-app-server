@@ -4,7 +4,7 @@ import static org.ietf.hostmeta.server.HostMetaSettings.HOSTMETA_ENDPOINT;
 
 import java.io.StringWriter;
 
-import javax.annotation.PostConstruct;
+import jakarta.annotation.PostConstruct;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;

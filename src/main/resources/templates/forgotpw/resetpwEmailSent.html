@@ -23,7 +23,7 @@
 <body>
 
 	<!-- Banner -->
-	<div th:replace="header :: navbar">navbar</div>
+	<div th:replace="~{header :: navbar}">navbar</div>
 	
 	<div class="container">
 	
@@ -34,7 +34,7 @@
 	</div>
     
     <!-- Footer -->
-    <footer th:include="footer :: footer">
+    <footer th:insert="~{footer :: footer}">
         footer
     </footer>
     
@@ -54,6 +54,6 @@
     <!-- Google Analytics JavaScript 
  	================================================== -->
     <script async th:src="@{|https://www.googletagmanager.com/gtag/js?id=#{google.analytics.trackingId}|}"></script>
-    <script th:replace="google_analytics :: tracking"></script>
+    <script th:replace="~{google_analytics :: tracking}"></script>
 </body>
 </html>

@@ -12,7 +12,7 @@
   		
   			<div id="home_input_template">
   				<!-- Home Timeline Input -->
-  				<div th:replace="common/fragments_timeline_templates :: home_timeline_input">templates</div>
+  				<div th:replace="~{common/fragments_timeline_templates :: home_timeline_input}">templates</div>
   				
  				<!-- Feed Timeline Input -->
  				<div class="feed_input input-group" style="display:none;">
@@ -29,15 +29,15 @@
   
   	<div th:fragment="timeline" class="timeline">
   	  	
-  		<div th:replace="main/fragments_main :: timeline_tabs">tabs</div>
+  		<div th:replace="~{main/fragments_main :: timeline_tabs}">tabs</div>
 	    
-	    <div sec:authorize="hasRole('ROLE_ADMIN')" th:replace="main/fragments_main :: timeline_input">input</div>
+	    <div sec:authorize="hasRole('ROLE_ADMIN')" th:replace="~{main/fragments_main :: timeline_input}">input</div>
 	    
 	    	  			
   		<div id="elements"></div>
   		
   		<!-- Templates -->
-  		<div th:replace="common/fragments_timeline_templates :: timeline_templates">templates</div>
+  		<div th:replace="~{common/fragments_timeline_templates :: timeline_templates}">templates</div>
   		  		
   	</div>
   	

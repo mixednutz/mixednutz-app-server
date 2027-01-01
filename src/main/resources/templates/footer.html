@@ -7,7 +7,7 @@
  
   	
   	
-  	<footer th:fragment="footer">
+  	<th:block th:fragment="footer">
   		<div class="container">
 	        <div class="copyright text-muted">
 	            <p>&copy; 2021-2026 <span th:text="#{site.copyright.name}">site.copyright.name</span>.<br/>
@@ -18,7 +18,7 @@
 				Build date <span th:text="${#temporals.format(T(java.time.ZonedDateTime).parse(#messages.msg('build.date').trim()).toLocalDateTime(), 'E, d MMM yyyy HH:mm')}">N/A</span></small>
 	        </div>
         </div>
-  	</footer>
+  	</th:block>
   	
   	
   	

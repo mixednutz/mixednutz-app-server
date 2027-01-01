@@ -18,7 +18,7 @@
 	<meta name="_csrf" th:content="${_csrf.token}"/>
 	<meta name="_csrf_header" th:content="${_csrf.headerName}"/>
 	
-	<script th:replace="google_recaptcha :: script"></script>
+	<script th:replace="~{google_recaptcha :: script}"></script>
 </head>
 <body>
 
@@ -84,7 +84,7 @@
       
     <!-- My JavaScript 
  	================================================== -->
-    <script th:replace="common/fragments_js :: common"></script>
+    <script th:replace="~{common/fragments_js :: common}"></script>
     <script th:inline="javascript">
     /*<![CDATA[*/
     var usernameMinLength = /*[[#{form.username.minLength}]]*/ 3;
@@ -199,6 +199,6 @@
 	 <!-- Google Analytics JavaScript 
  	================================================== -->
     <script async th:src="@{|https://www.googletagmanager.com/gtag/js?id=#{google.analytics.trackingId}|}"></script>
-    <script th:replace="google_analytics :: tracking"></script>
+    <script th:replace="~{google_analytics :: tracking}"></script>
 </body>
 </html>
