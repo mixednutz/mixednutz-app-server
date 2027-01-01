@@ -1,8 +1,8 @@
 package net.mixednutz.app.server.entity;
 
-import javax.persistence.Entity;
-import javax.persistence.Id;
-import javax.persistence.Table;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 
 import net.mixednutz.app.server.manager.ExternalContentManager.ExtractedMetadata;
 import net.mixednutz.app.server.manager.impl.ExternalContentManagerImpl.ApiLookup;

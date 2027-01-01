@@ -23,18 +23,18 @@
 <body>
 
 	<!-- Banner -->
-	<div th:replace="header :: navbar_login">navbar</div>
+	<div th:replace="~{header :: navbar_login}">navbar</div>
 	
 	<div class="container">
 	
 		<h1 th:text="#{resetpw.title}">resetpw.title</h1>
 		
-		<div th:include="forgotpw/fragments_forgotpw :: resetpw_form">Forgot Password</div>
+		<div th:insert="~{forgotpw/fragments_forgotpw :: resetpw_form}">Forgot Password</div>
 	
 	</div>
     
     <!-- Footer -->
-    <footer th:include="footer :: footer">
+    <footer th:insert="~{footer :: footer}">
         footer
     </footer>
     
@@ -51,12 +51,12 @@
     ================================================== -->
     <script th:src="@{|/webjars/bootstrap/js/bootstrap.min.js|}"></script>
     
-    <script th:replace="forgotpw/fragments_forgotpw :: resetpw_js"></script>
+    <script th:replace="~{forgotpw/fragments_forgotpw :: resetpw_js}"></script>
     
      <!-- Google Analytics JavaScript 
  	================================================== --> 
     <script async th:src="@{|https://www.googletagmanager.com/gtag/js?id=#{google.analytics.trackingId}|}"></script>
-    <script th:replace="google_analytics :: tracking"></script>
+    <script th:replace="~{google_analytics :: tracking}"></script>
 </body>
 </html>
 

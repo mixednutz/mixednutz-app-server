@@ -7,8 +7,7 @@
   <body>
   
   
-  	<div th:fragment="reactions (reactions, reactionScores, uri, divClass)"
-		th:class="${divClass}">
+  	<th:block th:fragment="reactions (reactions, reactionScores, uri, divClass)">
 		<i class="far fa-smile"></i> Reactions: <span
 			sec:authorize="!isAuthenticated()" class="reactions-list"> <span
 			th:each="reactionScore, iterStat : ${reactionScores}"> <span
@@ -49,9 +48,9 @@
 			</ul>
 
 		</span>
-	</div>
+	</th:block>
 	
-	<div th:fragment="newReaction_modal">
+	<th:block th:fragment="newReaction_modal">
 		<div class="modal-header">
 			<button type="button" class="close" data-dismiss="modal">
 				<span>&times;</span>
@@ -96,7 +95,7 @@
 		<div class="modal-footer">
 			<button class="btn" type="button" data-dismiss="modal">Close</button>
 		</div>
-	</div>
+	</th:block>
 	<script th:fragment="reactions_JS" th:inline="javascript">
 		var csrfToken = $("meta[name='_csrf']").attr("content");
 	  	var csrfHeader = $("meta[name='_csrf_header']").attr("content");

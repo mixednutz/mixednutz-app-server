@@ -27,18 +27,18 @@
 <body>
 
 	<!-- Banner -->
-	<div th:replace="header :: navbar">navbar</div>
+	<div th:replace="~{header :: navbar}">navbar</div>
 	
 	<div class="container">
 	
 		<h1>Edit Profile</h1>
 		
-		<div th:include="profile/fragments_profile :: profile_form">profile_form</div>
+		<div th:insert="~{profile/fragments_profile :: profile_form}">profile_form</div>
 	
 	</div>
     
     <!-- Footer -->
-    <footer th:include="footer :: footer">
+    <footer th:insert="~{footer :: footer}">
         footer
     </footer>
     
@@ -59,7 +59,7 @@
     
     <!-- My JavaScript 
  	================================================== -->
- 	<script th:include="header :: navbar_js" th:inline="javascript"></script>
+ 	<script th:replace="~{header :: navbar_js}"></script>
     <script type="text/javascript" th:src="@{|/js/pwa_profile_edit.js|}" src="../js/pwa_clearBundle.js"></script>
     <script type="text/javascript" th:src="@{|/js/pwa.js|}" src="../js/pwa.js"></script>
     
@@ -68,7 +68,7 @@
   	<!-- Google Analytics JavaScript 
  	================================================== -->
     <script async th:src="@{|https://www.googletagmanager.com/gtag/js?id=#{google.analytics.trackingId}|}"></script>
-    <script th:replace="google_analytics :: tracking"></script>
+    <script th:replace="~{google_analytics :: tracking}"></script>
 </body>
 </html>
 

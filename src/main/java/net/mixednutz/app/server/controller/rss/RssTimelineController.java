@@ -6,8 +6,8 @@ import java.util.Date;
 import java.util.Locale;
 import java.util.Optional;
 
-import javax.annotation.PostConstruct;
-import javax.servlet.http.HttpServletRequest;
+import jakarta.annotation.PostConstruct;
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.MessageSource;
@@ -125,7 +125,7 @@ public class RssTimelineController {
 		channel.setTitle(accessor.getMessage("site.title"));
 		channel.setDescription(accessor.getMessage("rss.description"));
 		String channelLink = UriComponentsBuilder
-				.fromHttpUrl(formatter.formatAbsoluteUrl("/" + username))
+				.fromUriString(formatter.formatAbsoluteUrl("/" + username))
 				.queryParam("utm_source", "channel")
 				.queryParam("utm_medium", "rss")
 				.queryParam("utm_campaign", "post")
@@ -146,7 +146,7 @@ public class RssTimelineController {
  						itemurl = ite.getLatestSuburl();
  					}
 				}
-				String itemLink = UriComponentsBuilder.fromHttpUrl(itemurl)
+				String itemLink = UriComponentsBuilder.fromUriString(itemurl)
 						.queryParam("utm_source", element.getType().getName().toLowerCase())
 						.queryParam("utm_medium", "rss")
 						.queryParam("utm_campaign", "post").build().toUriString();

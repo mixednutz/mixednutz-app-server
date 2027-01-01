@@ -6,7 +6,7 @@
 
   <body>
   
-  	<div th:fragment="tags (uri)">
+  	<th:block th:fragment="tags (uri)">
 		<span class="glyphicon glyphicon-tag"></span> Tags: <span
 			sec:authorize="!isAuthenticated()" class="tags-list"> <span
 			th:each="tagScore, iterStat : ${tagScores}"> <span
@@ -28,9 +28,9 @@
 			<button class="btn btn-xs btn-default newTag" type="button"
 				data-toggle="modal" data-target="#addTagsModal">New Tag...</button>
 		</span>
-	</div>
+	</th:block>
 	
-	<div th:fragment="addTags_modal">
+	<th:block th:fragment="addTags_modal">
 		<div class="modal-header">
 			<button type="button" class="close" data-dismiss="modal">
 				<span>&times;</span>
@@ -53,7 +53,7 @@
 			<button class="btn addTag-btn" type="submit" name="submit"
 				data-dismiss="modal">Add</button>
 		</div>
-	</div>
+	</th:block>
 	
 	<script th:fragment="tags_JS" th:inline="javascript">
 		/*<![CDATA[*/

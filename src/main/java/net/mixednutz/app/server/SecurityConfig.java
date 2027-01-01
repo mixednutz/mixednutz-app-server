@@ -41,8 +41,7 @@ import net.mixednutz.app.server.security.CsrfExpiredAccessDeniedHandler;
 import static org.springframework.security.web.util.matcher.AntPathRequestMatcher.antMatcher;
 
 /**
- * Written for Spring Security 6 (running on 5.8 until the Boot 3 upgrade):
- * lambda DSL, authorizeHttpRequests, explicit Ant matchers, explicit saving of
+ * Spring Security 6 style: lambda DSL, authorizeHttpRequests, explicit Ant matchers, explicit saving of
  * the SecurityContext and BREACH-safe (XOR-masked) CSRF tokens.
  */
 @Configuration
@@ -144,7 +143,6 @@ public class SecurityConfig {
 		http
 			.securityMatcher(antMatcher("/rss/**"))
 			.authorizeHttpRequests(authorize -> authorize
-				.shouldFilterAllDispatcherTypes(true)
 				.anyRequest().permitAll())
 			.securityContext(context -> context.securityContextRepository(new NullSecurityContextRepository()))
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -215,7 +213,6 @@ public class SecurityConfig {
 //	        .addFilterBefore(signedHttpHeaderAuthenticationFilter(), AnonymousAuthenticationFilter.class)
 //	        .addFilterAfter(lastonlineFilter, AnonymousAuthenticationFilter.class)
         	.authorizeHttpRequests(authorize -> authorize
-        		.shouldFilterAllDispatcherTypes(true)
 	        	.requestMatchers(
 	        			antMatcher("/admin_signup"),
 	        			antMatcher("/signup"),

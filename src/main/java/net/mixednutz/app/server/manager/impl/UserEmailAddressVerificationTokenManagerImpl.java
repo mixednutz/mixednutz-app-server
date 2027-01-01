@@ -54,7 +54,7 @@ public class UserEmailAddressVerificationTokenManagerImpl implements UserEmailAd
 		model.put("token", token);
 		
 		String url = UriComponentsBuilder
-			.fromHttpUrl(networkInfo.getBaseUrl())
+			.fromUriString(networkInfo.getBaseUrl())
 			.path(UserEmailAddressController.REGISTRATION_CONFIRMATION_URL)
 			.queryParam("token", token.getToken())
 			.build().toUriString();

@@ -9,12 +9,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import javax.persistence.Column;
-import javax.persistence.DiscriminatorValue;
-import javax.persistence.Entity;
-import javax.persistence.JoinColumn;
-import javax.persistence.ManyToOne;
-import javax.transaction.Transactional;
+import jakarta.persistence.Column;
+import jakarta.persistence.DiscriminatorValue;
+import jakarta.persistence.Entity;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.transaction.Transactional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -215,7 +215,7 @@ public class NotificationManagerImpl implements NotificationManager {
 		model.put("user", user);
 		model.put("siteEmailName", siteEmailName);	
 		String url = UriComponentsBuilder
-				.fromHttpUrl(networkInfo.getBaseUrl()+reaction.getParentUri())
+				.fromUriString(networkInfo.getBaseUrl()+reaction.getParentUri())
 				.queryParam("utm_source","reaction_email")
 				.queryParam("utm_medium","email")
 				.build().toUriString();

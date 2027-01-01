@@ -12,7 +12,7 @@
 
 			<div id="home_input_template">
 				<!-- Home Timeline Input -->
-				<div th:replace="common/fragments_timeline_templates :: home_timeline_input">templates</div>
+				<div th:replace="~{common/fragments_timeline_templates :: home_timeline_input}">templates</div>
 
 			</div>
 
@@ -24,18 +24,18 @@
 	
   	<div th:fragment="timeline" class="timeline">
   	
-  		<div th:replace="profile/fragments_profile :: timeline_tabs">tabs</div>
+  		<div th:replace="~{profile/fragments_profile :: timeline_tabs}">tabs</div>
 
-		<div th:replace="profile/fragments_profile :: timeline_input">input</div>
+		<div th:replace="~{profile/fragments_profile :: timeline_input}">input</div>
 		
-		<div th:if="${profileUser.userId==1}" th:include="~{fragments_custom_css :: custom_horizontal_ad} ?: _" class="custom_advertisement"></div>
+		<div th:if="${profileUser.userId==1}" th:insert="~{fragments_custom_css :: custom_horizontal_ad} ?: _" class="custom_advertisement"></div>
 				
-		<div sec:authorize="!isAuthenticated()" th:replace="google_adsense :: horizontal_ad"></div>
+		<div sec:authorize="!isAuthenticated()" th:replace="~{google_adsense :: horizontal_ad}"></div>
   	
 		<div id="elements"></div>
 
 		<!-- Templates -->
-		<div th:replace="common/fragments_timeline_templates :: timeline_templates">templates</div>
+		<div th:replace="~{common/fragments_timeline_templates :: timeline_templates}">templates</div>
 
 	</div>
 	
@@ -125,7 +125,7 @@
 		</div>
   	</div>
   	
-  	<div th:fragment="authorBio (profile, author)">
+  	<th:block th:fragment="authorBio (profile, author)">
 	  	<div class="author-bio" th:if="${profile!=null and author!=null}">
 			<div class="row">
 				<div class="col-xs-12 col-sm-2 avatar-photo">
@@ -154,9 +154,9 @@
 				</div>
 			</div>
 		</div>
-	</div>
+	</th:block>
   	
-  	<div th:fragment="emailaddress_form">
+  	<th:block th:fragment="emailaddress_form">
 		
 		<form th:action="@{|/${#authentication.principal.username}/editEmailAddress|}" th:object="${form}" method="post">
 		
@@ -173,9 +173,9 @@
 			</div>
 		
 		</form>
-	</div>
+	</th:block>
   	
-  	<div th:fragment="profile_form">
+  	<th:block th:fragment="profile_form">
 		
 		<form th:action="@{|/${#authentication.principal.username}/edit|}" th:object="${form}" method="post" enctype="multipart/form-data">
 		
@@ -281,7 +281,7 @@
 			</div>
 		
 		</form>
-	</div>
+	</th:block>
   	  
   
   </body>

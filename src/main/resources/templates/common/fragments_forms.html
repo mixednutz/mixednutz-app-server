@@ -6,8 +6,7 @@
 
   <body>
   
-  	<div
-		th:fragment="post_options (post, crosspostFeedsMap, showCommentsAllowed, showEffectiveDate, showPublishDate, showTags, showCrosspostOptions, isEdit)">
+  	<th:block th:fragment="post_options (post, crosspostFeedsMap, showCommentsAllowed, showEffectiveDate, showPublishDate, showTags, showCrosspostOptions, isEdit)">
 		<div class="form-group" th:if="${showEffectiveDate}">
 			<label>Effective:</label> 
 			<div id="localEffectiveDate">
@@ -119,7 +118,7 @@
 				th:value="${isEdit?tagsString:''}"
 				placeholder="Comma or space delimited" />
 		</div>
-	</div>
+	</th:block>
 	
 	<script th:fragment="post_options_JS">
 	/*<![CDATA[*/

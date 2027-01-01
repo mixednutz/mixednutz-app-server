@@ -24,7 +24,7 @@
 <body>
 
 	<!-- Banner -->
-	<div th:replace="header :: navbar_login">navbar</div>
+	<div th:replace="~{header :: navbar_login}">navbar</div>
 	
 	<div class="container">
 	
@@ -36,7 +36,7 @@
 	    
 	    <p><a th:href="@{/forgotpw}" href="/forgotpw">Forgot Your password?</a></p>
 	    
-  		<div class="module" th:include="login/fragments_login :: loginform">Login</div>
+  		<div class="module" th:insert="~{login/fragments_login :: loginform}">Login</div>
 		
 		
 		
@@ -59,6 +59,6 @@
      <!-- Google Analytics JavaScript 
  	================================================== --> 
     <script async th:src="@{|https://www.googletagmanager.com/gtag/js?id=#{google.analytics.trackingId}|}"></script>
-    <script th:replace="google_analytics :: tracking"></script>
+    <script th:replace="~{google_analytics :: tracking}"></script>
 </body>
 </html>

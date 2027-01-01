@@ -2,12 +2,12 @@ package net.mixednutz.app.server.entity.post.journal;
 
 import java.time.ZonedDateTime;
 
-import javax.persistence.ConstraintMode;
-import javax.persistence.DiscriminatorValue;
-import javax.persistence.Entity;
-import javax.persistence.ForeignKey;
-import javax.persistence.JoinColumn;
-import javax.persistence.ManyToOne;
+import jakarta.persistence.ConstraintMode;
+import jakarta.persistence.DiscriminatorValue;
+import jakarta.persistence.Entity;
+import jakarta.persistence.ForeignKey;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 
 import net.mixednutz.app.server.entity.post.AbstractScheduledPostUpdate;
 import net.mixednutz.app.server.entity.post.Post;

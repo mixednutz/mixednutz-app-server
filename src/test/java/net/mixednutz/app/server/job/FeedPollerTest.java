@@ -12,7 +12,7 @@ import static org.mockito.Mockito.when;
 
 import java.util.Arrays;
 
-import javax.persistence.EntityManager;
+import jakarta.persistence.EntityManager;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,6 +34,7 @@ import net.mixednutz.api.model.ITimelineElement;
 import net.mixednutz.app.server.entity.ExternalCredentials.Oauth1Credentials;
 import net.mixednutz.app.server.entity.ExternalFeeds.AbstractFeed;
 import net.mixednutz.app.server.entity.ExternalFeeds.Oauth1AuthenticatedFeed;
+import net.mixednutz.app.server.entity.VisibilityType;
 import net.mixednutz.app.server.manager.ExternalFeedManager;
 
 /**
@@ -159,6 +160,35 @@ public class FeedPollerTest {
 				argThat((IPageRequest<String> page) -> "good-next".equals(page.getStart())));
 		verify(externalFeedManager, never()).pollTimeline(feedWithId(badFeedId), any(IPageRequest.class));
 		verify(externalFeedManager, times(2)).pollTimeline(feedWithId(badFeedId));
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	public void homeAndUserPollsKeepSeparatePositions() {
+		tx.executeWithoutResult(status -> em.find(AbstractFeed.class, goodFeedId)
+				.setVisibility(VisibilityType.WORLD));
+		when(externalFeedManager.pollTimeline(feedWithId(goodFeedId)))
+			.thenAnswer(inv -> pageWithNext("home-next"));
+		when(externalFeedManager.pollTimeline(any(AbstractFeed.class), any(IPageRequest.class)))
+			.thenAnswer(inv -> pageWithNext("home-later"));
+		when(externalFeedManager.pollUserTimeline(feedWithId(goodFeedId)))
+			.thenAnswer(inv -> pageWithNext("user-next"));
+		when(externalFeedManager.pollUserTimeline(any(AbstractFeed.class), any(IPageRequest.class)))
+			.thenAnswer(inv -> pageWithNext("user-later"));
+
+		poller.poll();
+		poller.pollUser();
+		poller.poll();
+		poller.pollUser();
+
+		// The first user poll starts on its own, not from the home poll's position
+		verify(externalFeedManager).pollUserTimeline(feedWithId(goodFeedId));
+		verify(externalFeedManager).pollTimeline(feedWithId(goodFeedId),
+				argThat((IPageRequest<String> page) -> "home-next".equals(page.getStart())));
+		verify(externalFeedManager).pollUserTimeline(feedWithId(goodFeedId),
+				argThat((IPageRequest<String> page) -> "user-next".equals(page.getStart())));
+		// The other feed is private
+		verify(externalFeedManager, never()).pollUserTimeline(feedWithId(badFeedId));
 	}
 
 }

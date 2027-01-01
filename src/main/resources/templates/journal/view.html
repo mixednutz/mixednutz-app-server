@@ -53,19 +53,19 @@
   	<meta name="_csrf" th:content="${_csrf.token}"/>
 	<meta name="_csrf_header" th:content="${_csrf.headerName}"/>
 	
-	<script th:replace="google_adsense :: tracking"></script>
+	<script th:replace="~{google_adsense :: tracking}"></script>
 </head>
 <body>
 
 	<!-- Banner -->
-	<div th:replace="header :: navbar">navbar</div>
+	<div th:replace="~{header :: navbar}">navbar</div>
 	
 	<div class="container">
 	
 		<!-- Edit Journal Form -->
 		<div id="editJournalModal" class="modal container fade" tabindex="-1" role="dialog">
 			<div>
-				<div class="modal-content" th:include="journal/fragments_journal :: editJournalForm_model">
+				<div class="modal-content" th:insert="~{journal/fragments_journal :: editJournalForm_model}">
 				</div>
 			</div>
 		</div>
@@ -73,7 +73,7 @@
 		<!-- Schedule Edit Journal Form -->
 		<div id="scheduleEditJournalModal" class="modal container fade" tabindex="-1" role="dialog">
 			<div>
-				<div class="modal-content" th:include="journal/fragments_journal :: scheduleEditJournalForm_model">
+				<div class="modal-content" th:insert="~{journal/fragments_journal :: scheduleEditJournalForm_model}">
 				</div>
 			</div>
 		</div>
@@ -81,7 +81,7 @@
 		<!-- Delete Journal Form -->
 		<div id="deleteJournalModal" class="modal fade" tabindex="-1" role="dialog" data-focus-on="input:first">
 			<div>
-				<div class="modal-content" th:include="journal/fragments_journal :: deleteJournalForm_model">
+				<div class="modal-content" th:insert="~{journal/fragments_journal :: deleteJournalForm_model}">
 				</div>
 			</div>
 		</div>
@@ -89,7 +89,7 @@
 		<!-- Add Tags Form -->
 		<div id="addTagsModal" class="modal fade" tabindex="-1" role="dialog" data-focus-on="input:first">
 			<div>
-				<div class="modal-content" th:include="common/fragments_tags :: addTags_modal">
+				<div class="modal-content" th:insert="~{common/fragments_tags :: addTags_modal}">
 				</div>
 			</div>
 		</div>
@@ -97,7 +97,7 @@
 		<!-- React Modal -->
 		<div id="reactModal" class="modal fade" tabindex="-1" role="dialog">
 			<div>
-				<div class="modal-content" th:include="common/fragments_reactions :: newReaction_modal">
+				<div class="modal-content" th:insert="~{common/fragments_reactions :: newReaction_modal}">
 				</div>
 			</div>
 		</div>
@@ -105,7 +105,7 @@
         <div class="row">
 
             <!-- Blog Post Content Column -->
-            <div class="col-lg-8" th:include="journal/fragments_journal :: journal">
+            <div class="col-lg-8" th:insert="~{journal/fragments_journal :: journal}">
 			Journal Template Here
             </div>
 
@@ -115,14 +115,14 @@
             	<!-- Recent Posts Well -->
 				<div class="well">
                     <h4>More Journals from <a th:if="${journal.author!=null}" th:href='@{|/${journal.author.username}|}' href="#" th:text="${journal.author.username}">username</a><span th:if="${journal.author==null}">this former user</span></h4>
-                    <div th:include="journal/fragments_journal :: recentPosts (${recentPosts})">recentPosts</div>
+                    <div th:insert="~{journal/fragments_journal :: recentPosts (${recentPosts})}">recentPosts</div>
                 </div>
                                 
                 <div class="well" th:if="${!#lists.isEmpty(tagPosts)}">
                 	<h4>More Journals from tags</h4>
                 	<div th:each="tagEntry: ${tagPosts}">
                     	<h5 th:text="${tagEntry.key}">tag</h5>
-                    	<div th:include="journal/fragments_journal :: recentPosts (${tagEntry.value})">recentPosts</div>
+                    	<div th:insert="~{journal/fragments_journal :: recentPosts (${tagEntry.value})}">recentPosts</div>
                     </div>
                 </div>
                 
@@ -136,7 +136,7 @@
         <hr/>
 
         <!-- Footer -->
-        <footer th:include="footer :: footer">
+        <footer th:insert="~{footer :: footer}">
             footer
         </footer>
 
@@ -145,7 +145,7 @@
 	<!-- JQuery 
 	================================================== -->
 	<script th:src="@{|/webjars/jquery/jquery.min.js|}"></script>
-	<script th:replace="header :: navbar_js"></script>
+	<script th:replace="~{header :: navbar_js}"></script>
 	
 	<!-- JQuery HotKeys
 	================================================== -->
@@ -177,12 +177,12 @@
     <script type="text/javascript" th:src="@{|/js/pwa.js|}" src="../js/pwa.js"></script>
     <script type="text/javascript" th:src="@{|/js/pwa_view.js|}" src="../js/pwa_view.js"></script>
     
-	<script th:replace="common/fragments_forms :: post_options_JS" th:inline="javascript"></script>
-    <script th:include="journal/fragments_journal :: editJournalForm_JS" th:inline="javascript"></script>
-    <script th:include="journal/fragments_journal :: scheduleEditJournalForm_JS" th:inline="javascript"></script>
-    <script th:replace="common/fragments_comments :: post_comment_form_JS" th:inline="javascript"></script>
-    <script th:include="common/fragments_tags :: tags_JS" th:inline="javascript"></script>
-    <script th:include="common/fragments_reactions :: reactions_JS" th:inline="javascript"></script>
+	<script th:replace="~{common/fragments_forms :: post_options_JS}" th:inline="javascript"></script>
+    <script th:replace="~{journal/fragments_journal :: editJournalForm_JS}"></script>
+    <script th:replace="~{journal/fragments_journal :: scheduleEditJournalForm_JS}"></script>
+    <script th:replace="~{common/fragments_comments :: post_comment_form_JS}" th:inline="javascript"></script>
+    <script th:replace="~{common/fragments_tags :: tags_JS}"></script>
+    <script th:replace="~{common/fragments_reactions :: reactions_JS}"></script>
     <script type="text/javascript" th:src="@{|/js/journal.js|}" src="../js/journal.js"></script>
     <script type="text/javascript" th:src="@{|/js/keepAlive.js|}" src="../js/keepAlive.js"></script>
     <script type="text/javascript" th:src="@{|/js/oembed.js|}" src="../js/oembed.js"></script>
@@ -190,7 +190,7 @@
 	<!-- Google Analytics JavaScript 
  	================================================== -->
     <script async th:src="@{|https://www.googletagmanager.com/gtag/js?id=#{google.analytics.trackingId}|}"></script>
-    <script th:replace="google_analytics :: tracking"></script>
+    <script th:replace="~{google_analytics :: tracking}"></script>
     
     <!-- Twitter Web Intent Handler JavaScript 
  	================================================== -->

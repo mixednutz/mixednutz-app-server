@@ -23,7 +23,7 @@
 <body>
 
 	<!-- Banner -->
-	<div th:replace="header :: navbar_login">navbar</div>
+	<div th:replace="~{header :: navbar_login}">navbar</div>
 	
 	<div class="container">
 	
@@ -31,12 +31,12 @@
 		
 		<p>I don't have a proper password reset mechanism yet.  So fill out this form, then shoot me an email, a Twitter DM, or a message on Discord to let me know you need your password reset.</p>
 	
-		<div th:include="forgotpw/fragments_forgotpw :: forgotpw_form">Forgot Password</div>
+		<div th:insert="~{forgotpw/fragments_forgotpw :: forgotpw_form}">Forgot Password</div>
 	
 	</div>
     
     <!-- Footer -->
-    <footer th:include="footer :: footer">
+    <footer th:insert="~{footer :: footer}">
         footer
     </footer>
     
@@ -56,7 +56,7 @@
      <!-- Google Analytics JavaScript 
  	================================================== --> 
     <script async th:src="@{|https://www.googletagmanager.com/gtag/js?id=#{google.analytics.trackingId}|}"></script>
-    <script th:replace="google_analytics :: tracking"></script>
+    <script th:replace="~{google_analytics :: tracking}"></script>
 </body>
 </html>
 

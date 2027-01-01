@@ -6,7 +6,7 @@
 
   <body>
   
-  	<div th:fragment="forgotpw_form">
+  	<th:block th:fragment="forgotpw_form">
     	
 		<p>Enter in your username OR the email address you registered with:</p>		
 		<h2>Lookup by username:</h2>
@@ -29,9 +29,9 @@
 			</div>
 		</form>
 		
-	</div>
+	</th:block>
 	
-	<div th:fragment="resetpw_form">
+	<th:block th:fragment="resetpw_form">
 	
 		<form th:action="@{|/resetpw|}" th:object="${user}" method="post">
 						
@@ -64,7 +64,7 @@
 		
 		</form>
 	
-	</div>
+	</th:block>
 	
 	<script th:fragment="resetpw_js" th:inline="javascript">
     /*<![CDATA[*/

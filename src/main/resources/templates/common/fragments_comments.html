@@ -6,7 +6,7 @@
 
   <body>
   
-  	<div th:fragment="post_comments (post)">
+  	<th:block th:fragment="post_comments (post)">
 		<div class="media" th:each="comment : ${post.comments}" th:if="${comment.inReplyTo==null}" th:id="${comment.commentId}">
 			<!-- Comment -->
 			<a th:if="${comment.author!=null and authors[comment.author.userId]!=null}" class="pull-left" 
@@ -56,21 +56,21 @@
 						sec:authorize="isAuthenticated()" th:if="${#authentication.principal.userId}==${comment.author.userId}">Edit</button>
 					<button type="button" class="btn btn-danger btn-sm" data-toggle="modal" th:data-target="@{|#deleteCommentModal_${comment.commentId}|}" 
 						sec:authorize="isAuthenticated()" th:if="${#authentication.principal.userId}==${comment.author.userId} or ${#authorization.expression('hasRole(''ROLE_ADMIN'')')}">Delete</button>
-					<div th:replace="common/fragments_comments::editForm(${post}, ${comment})">Edit Form</div>
-					<div th:replace="common/fragments_comments::replyForm(${post}, ${comment})">Reply Form</div>
+					<div th:replace="~{common/fragments_comments::editForm(${post}, ${comment})}">Edit Form</div>
+					<div th:replace="~{common/fragments_comments::replyForm(${post}, ${comment})}">Reply Form</div>
 					<!-- Replies -->
-					<div th:replace="common/fragments_comments::replies(${comment})" >Replies</div>
+					<div th:replace="~{common/fragments_comments::replies(${comment})}" >Replies</div>
 					<!-- Modals -->
 					<div th:id="@{|deleteCommentModal_${comment.commentId}|}"  class="modal fade" tabindex="-1" role="dialog" data-focus-on="input:first">
 						<div>
-							<div class="modal-content" th:include="common/fragments_comments::deleteForm_modal(${post}, ${comment})">
+							<div class="modal-content" th:insert="~{common/fragments_comments::deleteForm_modal(${post}, ${comment})}">
 							</div>
 						</div>
 					</div>
 				</div>					
 			</div>
 		</div>
-	</div>
+	</th:block>
 	  
 	  <div th:fragment="replies(prev_comment)" th:id="@{|replies_${prev_comment.commentId}|}">
 		  <div class="media" th:each="comment : ${prev_comment.replies}" th:id="${comment.commentId}">
@@ -122,14 +122,14 @@
 						sec:authorize="isAuthenticated()" th:if="${#authentication.principal.userId}==${comment.author.userId}">Edit</button>
 					<button type="button" class="btn btn-danger btn-sm" data-toggle="modal" th:data-target="@{|#deleteCommentModal_${comment.commentId}|}" 
 						sec:authorize="isAuthenticated()" th:if="${#authentication.principal.userId}==${comment.author.userId} or ${#authorization.expression('hasRole(''ROLE_ADMIN'')')}">Delete</button>
-					<div th:replace="common/fragments_comments::editForm(${post}, ${comment})">Edit Form</div>
-					<div th:replace="common/fragments_comments::replyForm(${post}, ${comment})">Reply Form</div>
+					<div th:replace="~{common/fragments_comments::editForm(${post}, ${comment})}">Edit Form</div>
+					<div th:replace="~{common/fragments_comments::replyForm(${post}, ${comment})}">Reply Form</div>
 					<!-- Replies -->				
-					<div th:replace="common/fragments_comments::replies(${comment})" >Replies</div>
+					<div th:replace="~{common/fragments_comments::replies(${comment})}" >Replies</div>
 					<!-- Modals -->
 					<div th:id="@{|deleteCommentModal_${comment.commentId}|}" class="modal fade" tabindex="-1" role="dialog" data-focus-on="input:first">
 						<div>
-							<div class="modal-content" th:include="common/fragments_comments::deleteForm_modal(${post}, ${comment})">
+							<div class="modal-content" th:insert="~{common/fragments_comments::deleteForm_modal(${post}, ${comment})}">
 							</div>
 						</div>
 					</div>
@@ -185,7 +185,7 @@
 		</div>
 	</div>
 	  
-	<div th:fragment="deleteForm_modal(post, comment)">
+	<th:block th:fragment="deleteForm_modal(post, comment)">
 		<div class="modal-header">
 			<button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
 			<h4>Delete Comment</h4>
@@ -204,7 +204,7 @@
 		</div>
 		</form>
 		
-	</div>		  
+	</th:block>		  
 	  
 	  <div th:fragment="post_comment_form(post, heading)" class="well" id="commentForm">
 		  <h4 th:text="${heading}">Leave a Comment:</h4>

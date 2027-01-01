@@ -94,7 +94,7 @@ public class ThemoviedbApi implements ApiLookup<ExtractedMetadata>  {
 		} else {
 			exurl.setUrl(
 					UriComponentsBuilder
-						.fromHttpUrl(URL)
+						.fromUriString(URL)
 						.build(Map.of("id", movie.getId()))
 						.toString());
 		}
@@ -103,7 +103,7 @@ public class ThemoviedbApi implements ApiLookup<ExtractedMetadata>  {
 		exurl.setDescription(movie.getOverview());
 		exurl.setImageUrl(
 				UriComponentsBuilder
-					.fromHttpUrl(IMAGE_URL_PREFIX)
+					.fromUriString(IMAGE_URL_PREFIX)
 					.path(movie.getPosterPath())
 					.build()
 					.toString());

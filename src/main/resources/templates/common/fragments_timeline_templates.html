@@ -39,16 +39,16 @@
 
 	<div th:fragment="timeline_templates">
 		<div id="templates" class="hidden">
-			<div th:include="common/fragments_timeline_templates :: native_templates"></div>
-			<div th:include="common/fragments_timeline_templates :: feed_templates"></div>
+			<div th:insert="~{common/fragments_timeline_templates :: native_templates}"></div>
+			<div th:insert="~{common/fragments_timeline_templates :: feed_templates}"></div>
 			<div class="componentTemplates" th:each="fragmentName : ${componentTemplates}">
-				<div th:include="__${fragmentName}__"></div>
+				<div th:insert="~{__${fragmentName}__}"></div>
 			</div>
 		</div>
 	</div>
 
 
-	<div th:fragment="native_templates">
+	<th:block th:fragment="native_templates">
 		<div id="template_Journal" class="element prerender">
 			<div class="Journal">
 				<div class="reshared">
@@ -170,10 +170,10 @@
 					</span> <small class="id" style="display: none;"></small>
 				 --></div>
 			</div>
-		</div>
+		</th:block>
 	</div>
 	
-	<div th:fragment="feed_templates">
+	<th:block th:fragment="feed_templates">
 		<div id="template_oembed" class="element prerender">
 			<div class="oembedElement">
 				<div class="row">
@@ -220,7 +220,7 @@
 			</div>
 		</div>
 		
-	</div>
+	</th:block>
   
   </body>
   

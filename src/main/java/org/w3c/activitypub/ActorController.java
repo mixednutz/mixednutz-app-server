@@ -6,7 +6,7 @@ import java.net.URI;
 import java.util.Map;
 import java.util.function.Supplier;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -53,13 +53,13 @@ public class ActorController extends BaseUserController {
 		.map(user->{
 			URI id = activityPubManager.getActorUri(username);
 			URI outbox = UriComponentsBuilder
-					.fromHttpUrl(networkInfo.getBaseUrl()+URI_PREFIX+OutboxController.USER_OUTBOX_ENDPOINT)
+					.fromUriString(networkInfo.getBaseUrl()+URI_PREFIX+OutboxController.USER_OUTBOX_ENDPOINT)
 					.buildAndExpand(Map.of("username",username)).toUri();
 			URI inbox = UriComponentsBuilder
-					.fromHttpUrl(networkInfo.getBaseUrl()+URI_PREFIX+InboxController.USER_INBOX_ENDPOINT)
+					.fromUriString(networkInfo.getBaseUrl()+URI_PREFIX+InboxController.USER_INBOX_ENDPOINT)
 					.buildAndExpand(Map.of("username",username)).toUri();
 			URI followers = UriComponentsBuilder
-					.fromHttpUrl(networkInfo.getBaseUrl()+URI_PREFIX+ActivityPubManager.USER_FOLLOWERS_ENDPOINT)
+					.fromUriString(networkInfo.getBaseUrl()+URI_PREFIX+ActivityPubManager.USER_FOLLOWERS_ENDPOINT)
 					.buildAndExpand(Map.of("username",username)).toUri();
 			
 			Person person = activityPubManager.toPerson(apiManager.toUser(user), user, request, 

@@ -6,7 +6,7 @@
 
   <body>
   
-  	<div th:fragment="visibility (visibility)">
+  	<th:block th:fragment="visibility (visibility)">
   		<p th:if="${visibility.visibilityType.toString() == 'PRIVATE'}" class="visibility">
 			<span class="private">
 				<span class="glyphicon glyphicon-eye-close"></span> Private
@@ -20,7 +20,7 @@
 	  			</span>
 	  		</span>	
   		</p>
-  	</div>
+  	</th:block>
   
   </body>
 </html>

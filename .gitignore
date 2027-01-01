@@ -30,3 +30,11 @@ build/
 ### VS Code ###
 .vscode/
 /logs/
+
+### Local runtime files (the dev database holds login tokens) ###
+/data/
+/bookCovers/
+/img*.*
+*.log
+*.log.*
+/src/main/resources/templates/Dockerfile

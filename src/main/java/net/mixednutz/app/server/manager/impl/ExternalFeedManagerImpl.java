@@ -20,7 +20,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -171,23 +171,17 @@ public class ExternalFeedManagerImpl implements ExternalFeedManager {
 	protected IPage<? extends ITimelineElement,Instant> getTimelineInternal(AbstractFeed feed, 
 			String hashtag, ExternalFeedContent.TimelineType timelineType, IPageRequest<String> paging) {
 					
-		List<ExternalFeedContent> contents = null;
 		final net.mixednutz.api.core.model.PageRequest<Instant> pageRequest = net.mixednutz.api.core.model.PageRequest
 				.convert(paging, Instant.class, (str) -> {
 					return ZonedDateTime.parse(str).toInstant();
 				});
-		if (paging.getStart()==null) {
-			contents = externalFeedContentRepository.findTimeline(feed.getFeedId(), 
-					timelineType, PageRequest.of(0, paging.getPageSize()));
-		} else {
-			ZonedDateTime start = pageRequest.getStart().atZone(ZoneId.systemDefault());
-			if (paging.getDirection()==Direction.LESS_THAN) {
-				contents = externalFeedContentRepository.findTimelineMore(feed.getFeedId(), 
-						timelineType, start, PageRequest.of(0, paging.getPageSize()));
-			} else {
-				contents = externalFeedContentRepository.findTimelineSince(feed.getFeedId(), 
-						timelineType, start, PageRequest.of(0, paging.getPageSize()));
-			}
+		List<ExternalFeedContent> contents = findStoredContent(feed, timelineType, pageRequest);
+		if (timelineType==ExternalFeedContent.TimelineType.HOME) {
+			// The account's own posts belong to its home timeline too, but a post
+			// is stored once per feed and the user timeline's poll marks it USER
+			contents = newestFirst(contents, 
+					findStoredContent(feed, ExternalFeedContent.TimelineType.USER, pageRequest), 
+					paging.getPageSize());
 		}
 		List<ExternalFeedTimelineElement> elements = new ArrayList<>();
 		for (ExternalFeedContent content: contents) {
@@ -201,6 +195,33 @@ public class ExternalFeedManagerImpl implements ExternalFeedManager {
 					return item.getProviderPostedOnDate().toInstant();
 				})
 			.build();
+	}
+	
+	private List<ExternalFeedContent> findStoredContent(AbstractFeed feed, 
+			ExternalFeedContent.TimelineType timelineType, 
+			net.mixednutz.api.core.model.PageRequest<Instant> pageRequest) {
+		final PageRequest limit = PageRequest.of(0, pageRequest.getPageSize());
+		if (pageRequest.getStart()==null) {
+			return externalFeedContentRepository.findTimeline(feed.getFeedId(), timelineType, limit);
+		}
+		final ZonedDateTime start = pageRequest.getStart().atZone(ZoneId.systemDefault());
+		if (pageRequest.getDirection()==Direction.LESS_THAN) {
+			return externalFeedContentRepository.findTimelineMore(feed.getFeedId(), timelineType, start, limit);
+		}
+		return externalFeedContentRepository.findTimelineSince(feed.getFeedId(), timelineType, start, limit);
+	}
+	
+	/**
+	 * Merges two lists that are each sorted newest first and limited to pageSize.
+	 */
+	private static List<ExternalFeedContent> newestFirst(List<ExternalFeedContent> contents, 
+			List<ExternalFeedContent> moreContents, int pageSize) {
+		final List<ExternalFeedContent> merged = new ArrayList<>(contents);
+		merged.addAll(moreContents);
+		merged.sort(Comparator.comparing(
+				(ExternalFeedContent content) -> content.getElement().getProviderPostedOnDate(),
+				Comparator.nullsFirst(Comparator.naturalOrder())).reversed());
+		return merged.size()>pageSize ? merged.subList(0, pageSize) : merged;
 	}
 	
 	protected IPage<? extends ITimelineElement,Instant> getTimelineInternal(Iterable<AbstractFeed> feeds, 
@@ -363,10 +384,10 @@ public class ExternalFeedManagerImpl implements ExternalFeedManager {
 			String hashtag, IPageRequest<String> paging) {
 		if (OAUTH1.equals(feed.getType())) {
 			return getOauth1Timeline((Oauth1AuthenticatedFeed)feed, hashtag, paging,
-					new GetLiveTimelineCallback());
+					new GetLiveUserTimelineCallback());
 		} else if (OAUTH2.equals(feed.getType())) {
 			return getOauth2Timeline((Oauth2AuthenticatedFeed)feed, hashtag, paging,
-					new GetLiveTimelineCallback());
+					new GetLiveUserTimelineCallback());
 		} else {
 			throw new RuntimeException("Invalid feed type: "+feed.getType());
 		}
@@ -404,11 +425,21 @@ public class ExternalFeedManagerImpl implements ExternalFeedManager {
 					externalFeedTimelineElementRepository.save(
 							new ExternalFeedTimelineElement(timelineElement)), 
 					timelineType);
+			if (timelineType==ExternalFeedContent.TimelineType.HOME && isStoredAsUser(content)) {
+				// Saving it as HOME would take it off the user timeline
+				continue;
+			}
 			externalFeedContentRepository.save(content);
 		}
 		if (!timeline.getItems().isEmpty()) {
 			clearTimelineCachesAfterCommit();
 		}
+	}
+	
+	private boolean isStoredAsUser(ExternalFeedContent content) {
+		return externalFeedContentRepository.findById(content.getId())
+				.filter((stored) -> stored.getType()==ExternalFeedContent.TimelineType.USER)
+				.isPresent();
 	}
 	
 	public IPage<? extends ITimelineElement,Object> pollTimeline(AbstractFeed feed) {
@@ -566,7 +597,7 @@ public class ExternalFeedManagerImpl implements ExternalFeedManager {
 		
 		if (url!=null) {
 			url = UriComponentsBuilder
-				.fromHttpUrl(url)
+				.fromUriString(url)
 				.queryParam("utm_source",feed.getProviderId())
 				.queryParam("utm_medium","social")
 				.queryParam("utm_campaign","crosspost")

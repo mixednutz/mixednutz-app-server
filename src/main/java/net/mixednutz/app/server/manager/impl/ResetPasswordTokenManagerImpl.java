@@ -59,7 +59,7 @@ public class ResetPasswordTokenManagerImpl implements ResetPasswordTokenManager{
 		model.put("token", token);
 		
 		String url = UriComponentsBuilder
-			.fromHttpUrl(networkInfo.getBaseUrl())
+			.fromUriString(networkInfo.getBaseUrl())
 			.path(UserController.RESET_PASSWORD_URL)
 			.queryParam("token", token.getToken())
 			.build().toUriString();
