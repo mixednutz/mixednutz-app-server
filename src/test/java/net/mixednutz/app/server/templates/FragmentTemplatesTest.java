@@ -31,6 +31,7 @@ import org.thymeleaf.spring6.SpringTemplateEngine;
 import org.thymeleaf.spring6.view.ThymeleafViewResolver;
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
 
+import net.mixednutz.app.server.entity.InternalTimelineElement;
 import net.mixednutz.app.server.entity.User;
 import net.mixednutz.app.server.entity.UserProfile;
 import net.mixednutz.app.server.entity.post.journal.Journal;
@@ -188,6 +189,34 @@ public class FragmentTemplatesTest {
 	public void copyrightWithoutStartYear() throws Exception {
 		useFooterMessages("2027-06-01T12:00:00Z", null);
 		assertCopyright("2027");
+	}
+	
+	@Test
+	public void noTagBoxWithoutJournals() throws Exception {
+		assertEquals("", render("journal/view :: tag_posts", new HashMap<>()).trim());
+		assertEquals("", render("journal/view :: tag_posts", Map.of("tagPosts", Map.of())).trim());
+	}
+	
+	@Test
+	public void tagBoxListsTheJournals() throws Exception {
+		InternalTimelineElement journal = new InternalTimelineElement();
+		journal.setTitle("A movie");
+		journal.setUri("/writer/journal/1");
+		journal.setPostedOnDate(ZonedDateTime.now());
+		
+		String html = render("journal/view :: tag_posts", 
+				Map.of("tagPosts", Map.of("movies", List.of(journal))));
+		
+		assertTrue(html.contains("<h5>movies</h5>"), html);
+		assertTrue(html.contains("<a href=\"/writer/journal/1\">A movie</a>"), html);
+	}
+	
+	@Test
+	public void postBoxOnlyHasButtonsThatWork() throws Exception {
+		String html = render("common/fragments_timeline_templates :: home_timeline_input", new HashMap<>());
+		
+		assertFalse(html.contains("#newMsgModal"), html);
+		assertEquals(2, count(html, "data-target=\"#newJournalModal\""), html);
 	}
 	
 	private void assertCopyright(String years) throws Exception {

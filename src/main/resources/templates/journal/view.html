@@ -118,7 +118,7 @@
                     <div th:insert="~{journal/fragments_journal :: recentPosts (${recentPosts})}">recentPosts</div>
                 </div>
                                 
-                <div class="well" th:if="${!#lists.isEmpty(tagPosts)}">
+                <div class="well" th:fragment="tag_posts" th:if="${!#maps.isEmpty(tagPosts)}">
                 	<h4>More Journals from tags</h4>
                 	<div th:each="tagEntry: ${tagPosts}">
                     	<h5 th:text="${tagEntry.key}">tag</h5>
