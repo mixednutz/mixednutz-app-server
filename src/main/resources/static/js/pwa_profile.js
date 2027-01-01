@@ -144,17 +144,21 @@ page.setupProfile = function() {
 	$('.profile .username').text(page.owner.username);
 	if (page.ownerBundle.friendPath!=null) {
 		if (page.ownerBundle.friendPath.length==0) {
-			$('.userpath .path').html('You Are '+page.owner.displayName);
+			$('.userpath .path').text('You Are '+page.owner.displayName);
 		} else if (page.ownerBundle.friendPath.length==1) {
-			$('.userpath .path').html(page.owner.displayName+' is one of your Nutsterz');
+			$('.userpath .path').text(page.owner.displayName+' is one of your Nutsterz');
 		} else if (page.ownerBundle.friendPath.length>1) {
-			var path = "";
+			// Names are added as text, not HTML: members choose them
+			var path = $('.userpath .path').empty();
 			for (var index in page.ownerBundle.friendPath) {
-				path += ' <a href="'+page.ownerBundle.friendPath[index].url+'">'+
-					page.ownerBundle.friendPath[index].username+'</a> <i class="fa fa-caret-right" aria-hidden="true"></i>';
+				path.append(' ', $('<a></a>')
+						.attr('href', page.ownerBundle.friendPath[index].url)
+						.text(page.ownerBundle.friendPath[index].username),
+					' <i class="fa fa-caret-right" aria-hidden="true"></i>');
 			}
-			path += ' <a href="'+page.owner.url+'">'+page.owner.displayName+'</a>'
-			$('.userpath .path').html(path);
+			path.append(' ', $('<a></a>')
+				.attr('href', page.owner.url)
+				.text(page.owner.displayName));
 		}
 	} else {
 		$('.userpath .path').html('This person is not in your Nutster Network.');
@@ -163,10 +167,11 @@ page.setupProfile = function() {
 	if (page.ownerBundle.friendPath!=null && page.ownerBundle.friendPath.length>1) {
 		if (page.ownerBundle.pending!=null) {
 			if (page.ownerBundle.pending) {
-				$('#requestFriend-status').html('Pending '+page.owner.displayName+'\'s approval');
+				$('#requestFriend-status').text('Pending '+page.owner.displayName+'\'s approval');
 			}
 		} else {
-			$('#requestFriend-status').html('<a id="requestFriend-btn" href="#" class="btn btn-default">Add '+page.owner.displayName+' as a Nutster</a>');
+			$('#requestFriend-status').html('<a id="requestFriend-btn" href="#" class="btn btn-default"></a>');
+			$('#requestFriend-btn').text('Add '+page.owner.displayName+' as a Nutster');
 			$('#requestFriend-btn').on('click', requestFriendBtnClick);
 		}
 	}
@@ -178,7 +183,7 @@ page.setupProfile = function() {
 			$('.profile .bio').remove();
 		}
 		if (page.ownerBundle.user.profileData.pronouns!=null) {
-			$('.profile .pronouns').html(page.ownerBundle.user.profileData.pronouns);
+			$('.profile .pronouns').text(page.ownerBundle.user.profileData.pronouns);
 		} else {
 			$('.profile .pronouns').remove();
 		}

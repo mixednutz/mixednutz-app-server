@@ -10,7 +10,9 @@
   	<th:block th:fragment="footer">
   		<div class="container">
 	        <div class="copyright text-muted">
-	            <p>&copy; 2021-2026 <span th:text="#{site.copyright.name}">site.copyright.name</span>.<br/>
+	            <p th:with="startYear=${#messages.msgOrNull('site.copyright.startYear')},
+	            			endYear=${#temporals.format(T(java.time.ZonedDateTime).parse(#messages.msg('build.date').trim()).toLocalDateTime(), 'yyyy')}">&copy;
+	            <th:block th:text="${startYear==null or startYear.trim()==endYear ? endYear : startYear.trim()+'-'+endYear}">2021-2027</th:block> <span th:text="#{site.copyright.name}">site.copyright.name</span>.<br/>
 	            <span th:text="#{site.copyright.text}">site.copyright.text</span></p>
 	            
 	            <small><span th:text="#{site.title}">site.title</span> uses the MixedNutz social network platform.<br/>

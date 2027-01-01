@@ -199,9 +199,10 @@
 		}
 		</script>
 	</th:block>
-	<script th:fragment="editJournalForm_JS" th:inline="javascript">
+	<script th:fragment="editJournalForm_JS" th:inline="javascript" th:with="cleanBody=${@safeHtmlFilter.filter(journal.body)}">
 	/*<![CDATA[*/
-	var body = /*[[${journal.body}]]*/ "";
+	// This runs for every visitor, so the body has to be clean
+	var body = /*[[${cleanBody}]]*/ "";
 	$('#editor').html(body);
 	$('#editor').wysiwyg();
 	$('#journal-update-btn').hide();

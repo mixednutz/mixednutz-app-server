@@ -1,5 +1,6 @@
 package net.mixednutz.app.server.manager.impl;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -14,6 +15,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.web.util.HtmlUtils;
 
 import net.mixednutz.api.core.model.Notification;
 import net.mixednutz.api.core.model.PageBuilder;
@@ -409,8 +411,11 @@ public class NotificationTimelineManagerImpl implements NotificationTimelineMana
 			return this;
 		}
 		
+		/**
+		 * @param str plain text, like a name or the title of a post
+		 */
 		public synchronized HtmlStringBuffer append(String str) {
-			html.append(str);
+			html.append(HtmlUtils.htmlEscape(String.valueOf(str), StandardCharsets.UTF_8.name()));
 			plain.append(str);
 			return this;
 		}

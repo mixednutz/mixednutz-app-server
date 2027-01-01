@@ -34,7 +34,7 @@
 							th:text="${#temporals.format(comment.dateCreated, #messages.msg('datetime.format.full'))}">August
 							25, 2014 at 9:30 PM</time></small>
 				</h4>
-				<div th:if="${comment.body!=null}" th:utext="${comment.body}">Cras
+				<div th:if="${comment.body!=null}" th:with="cleanBody=${@simpleHtmlCleaner.clean(comment.body)}" th:utext="${cleanBody}">Cras
 					sit amet nibh libero, in gravida nulla. Nulla vel metus scelerisque
 					ante sollicitudin commodo. Cras purus odio, vestibulum in vulputate
 					at, tempus viverra turpis. Fusce condimentum nunc acnisi vulputate
@@ -70,6 +70,7 @@
 				</div>					
 			</div>
 		</div>
+		<p th:if="${post.comments!=null and !post.comments.isEmpty()}" class="text-right"><a href="#top">Back to top</a></p>
 	</th:block>
 	  
 	  <div th:fragment="replies(prev_comment)" th:id="@{|replies_${prev_comment.commentId}|}">
@@ -100,7 +101,7 @@
 							th:text="${#temporals.format(comment.dateCreated, #messages.msg('datetime.format.full'))}">August
 							25, 2014 at 9:30 PM</time></small>
 				</h4>
-				<div th:if="${comment.body!=null}" th:utext="${comment.body}">Cras
+				<div th:if="${comment.body!=null}" th:with="cleanBody=${@simpleHtmlCleaner.clean(comment.body)}" th:utext="${cleanBody}">Cras
 					sit amet nibh libero, in gravida nulla. Nulla vel metus scelerisque
 					ante sollicitudin commodo. Cras purus odio, vestibulum in vulputate
 					at, tempus viverra turpis. Fusce condimentum nunc acnisi vulputate
@@ -207,6 +208,7 @@
 	</th:block>		  
 	  
 	  <div th:fragment="post_comment_form(post, heading)" class="well" id="commentForm">
+		  <a href="#top" class="pull-right">Back to top</a>
 		  <h4 th:text="${heading}">Leave a Comment:</h4>
 		  <div sec:authorize="!isAuthenticated()">
 		  	<div class="well">You need to logged-in to leave a comment. <a th:href="@{|/signup|}" href="/signup">Register</a> | <a th:href="@{|/auth${post.uri}?hash=commentForm|}" href="/login">Log in</a></div>
