@@ -34,10 +34,6 @@
 	text-align:center;
 }
 
-.timeline .start-discussion-btn {
-	overflow: hidden;
-	text-overflow: ellipsis;
-}
 @media all and (min-width: 768px) {
 	.timeline {
 	  padding: 20px 15px;
