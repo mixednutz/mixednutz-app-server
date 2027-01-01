@@ -74,8 +74,8 @@
 		<java.version>17</java.version>
 		<aws-sdk.version>2.59.2</aws-sdk.version>
 		
-		<mixednutz-app-core.version>2.1.24</mixednutz-app-core.version>
-		<mixednutz-app-series.version>2.1.27</mixednutz-app-series.version>
+		<mixednutz-app-core.version>2.1.25</mixednutz-app-core.version>
+		<mixednutz-app-series.version>2.1.28</mixednutz-app-series.version>
 		<mixednutz-java-clients.version>2.2.5</mixednutz-java-clients.version>
 		<io-utils.version>0.2.3</io-utils.version>
 	
