@@ -5,6 +5,8 @@ import java.util.function.Supplier;
 import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Controller;
@@ -24,6 +26,7 @@ import net.mixednutz.app.server.entity.User;
 import net.mixednutz.app.server.entity.post.NewPostFactory;
 import net.mixednutz.app.server.manager.ExternalFeedManager;
 import net.mixednutz.app.server.repository.ExternalFeedRepository;
+import net.mixednutz.app.server.security.PostPermissions;
 
 @Controller
 public class ExternalContentController {
@@ -51,7 +54,14 @@ public class ExternalContentController {
 			HttpServletRequest request
 			) {
 		
+		if (user==null) {
+			throw new AuthenticationCredentialsNotFoundException("You have to be logged in to do that");
+		}
+		
 		AbstractFeed feed = loadFeed(externalFeedId);
+		if (!PostPermissions.canPostTo(user, feed)) {
+			throw new AccessDeniedException("User "+user.getUsername()+" is not allowed to post to feed #"+externalFeedId);
+		}
 		
 		IPost post = externalFeedManager.instantiatePost(feed)
 			.orElseThrow(() -> new IllegalArgumentException("Feed doesn't support posting"));

@@ -26,6 +26,7 @@ import net.mixednutz.app.server.entity.ExternalFeedContent;
 import net.mixednutz.app.server.entity.ExternalFeeds.AbstractFeed;
 import net.mixednutz.app.server.entity.post.Post;
 import net.mixednutz.app.server.manager.ExternalFeedManager;
+import net.mixednutz.app.server.security.PostPermissions;
 
 /**
  * Crossposts a post published or updated by a scheduled job, then records the
@@ -67,10 +68,16 @@ public class ScheduledCrossposter {
 
 	/**
 	 * Call from inside the job's transaction. The crosspost is sent after that
-	 * transaction commits, and not at all if it rolls back.
+	 * transaction commits, and not at all if it rolls back, or if the
+	 * author of the post doesn't own the feed or isn't allowed to post.
 	 */
 	public void crosspostAfterCommit(AbstractFeed feed, Post<?> post, String text, String url,
 			String[] tags, ExternalFeedContent inReplyTo, Map<String, Object> externalFeedData) {
+		if (!PostPermissions.canPostTo(post.getAuthor(), feed)) {
+			LOGGER.warn("Not crossposting {} to feed {}, because the author doesn't own it or may not post", 
+					url, feed.getFeedId());
+			return;
+		}
 		// Read while the session is open; the worker thread can't touch the post
 		Class<?> postClass = Hibernate.getClass(post);
 		Long postId = post.getId();

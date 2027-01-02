@@ -31,6 +31,8 @@ import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -72,6 +74,7 @@ import net.mixednutz.app.server.manager.ExternalFeedManager;
 import net.mixednutz.app.server.repository.ExternalFeedContentRepository;
 import net.mixednutz.app.server.repository.ExternalFeedRepository;
 import net.mixednutz.app.server.repository.ExternalFeedTimelineElementRepository;
+import net.mixednutz.app.server.security.PostPermissions;
 
 @Service
 @Transactional
@@ -560,6 +563,12 @@ public class ExternalFeedManagerImpl implements ExternalFeedManager {
 	public Optional<ExternalFeedContent> crosspost(AbstractFeed feed, 
 			String text, String url, String[] tags, ExternalFeedContent inReplyTo, 
 			HttpServletRequest request) {
+		if (request!=null && !PostPermissions.canPostTo(currentUser(), feed)) {
+			// The feed IDs come from the form, so they can be anyone's
+			LOG.warn("Not crossposting {} to feed {}, because the logged in user doesn't own it or may not post", 
+					url, feed.getFeedId());
+			return Optional.empty();
+		}
 		if (request!=null && canPost(feed)) {
 			ExternalFeedContent content = crosspost(feed, text, url, tags, inReplyTo,
 					new ServletRequestParameterPropertyValues(request));
@@ -816,6 +825,11 @@ public class ExternalFeedManagerImpl implements ExternalFeedManager {
 		}
 		
 		return page;
+	}
+	
+	private User currentUser() {
+		Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+		return auth!=null && auth.getPrincipal() instanceof User ? (User) auth.getPrincipal() : null;
 	}
 	
 	/**

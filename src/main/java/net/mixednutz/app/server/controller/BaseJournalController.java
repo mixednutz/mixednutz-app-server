@@ -56,6 +56,7 @@ import net.mixednutz.app.server.repository.ReactionRepository;
 import net.mixednutz.app.server.repository.ScheduledPostUpdateRepository;
 import net.mixednutz.app.server.repository.UserProfileRepository;
 import net.mixednutz.app.server.repository.UserRepository;
+import net.mixednutz.app.server.security.PostPermissions;
 
 public class BaseJournalController {
 	
@@ -246,6 +247,9 @@ public class BaseJournalController {
 			User user, NativeWebRequest request) {
 		if (user==null) {
 			throw new AuthenticationCredentialsNotFoundException("You have to be logged in to do that");
+		}
+		if (!PostPermissions.canPost(user)) {
+			throw new AccessDeniedException("User "+user.getUsername()+" is not allowed to post");
 		}
 		
 		journal.setAuthor(user);
