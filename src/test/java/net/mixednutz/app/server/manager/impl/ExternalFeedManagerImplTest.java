@@ -4,12 +4,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -25,8 +29,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.PropertyValues;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import net.mixednutz.api.client.MixednutzClient;
 import net.mixednutz.api.client.UserClient;
@@ -46,6 +55,7 @@ import net.mixednutz.app.server.entity.ExternalFeedContent;
 import net.mixednutz.app.server.entity.ExternalFeedTimelineElement;
 import net.mixednutz.app.server.entity.ExternalFeeds.Oauth1AuthenticatedFeed;
 import net.mixednutz.app.server.entity.ExternalFeeds.Oauth2AuthenticatedFeed;
+import net.mixednutz.app.server.entity.User;
 import net.mixednutz.app.server.manager.ExternalAccountCredentialsManager;
 import net.mixednutz.app.server.repository.ExternalFeedContentRepository;
 import net.mixednutz.app.server.repository.ExternalFeedTimelineElementRepository;
@@ -227,6 +237,43 @@ public class ExternalFeedManagerImplTest {
 		when(item.getUri()).thenReturn(uri);
 		when(item.getPostedOnDate()).thenReturn(ZonedDateTime.parse(postedOn));
 		return new ExternalFeedContent(feed, new ExternalFeedTimelineElement(item), type);
+	}
+
+	@Test
+	public void crosspostGoesOnlyToAnAccountOfTheLoggedInAuthor() {
+		User author = new User();
+		author.setUserId(1L);
+		author.getRoles().add(new SimpleGrantedAuthority("ROLE_ADMIN"));
+		User someoneElse = new User();
+		someoneElse.setUserId(2L);
+		Oauth2AuthenticatedFeed own = new Oauth2AuthenticatedFeed();
+		own.setFeedId(21L);
+		own.setProviderId("bluesky");
+		own.setUser(author);
+		Oauth2AuthenticatedFeed notOwn = new Oauth2AuthenticatedFeed();
+		notOwn.setFeedId(22L);
+		notOwn.setProviderId("bluesky");
+		notOwn.setUser(someoneElse);
+		ExternalFeedContent sent = new ExternalFeedContent();
+		ExternalFeedManagerImpl manager = spy(this.manager);
+		lenient().doReturn(true).when(manager).canPost(any());
+		lenient().doReturn(sent).when(manager).crosspost(any(), any(), any(), any(), any(), any(PropertyValues.class));
+		MockHttpServletRequest request = new MockHttpServletRequest();
+
+		try {
+			SecurityContextHolder.getContext().setAuthentication(
+					new TestingAuthenticationToken(author, null));
+			assertSame(sent, manager.crosspost(own, "title", "https://example.com/post", null, null, request).get());
+			assertTrue(manager.crosspost(notOwn, "title", "https://example.com/post", null, null, request).isEmpty());
+
+			SecurityContextHolder.clearContext();
+			assertTrue(manager.crosspost(own, "title", "https://example.com/post", null, null, request).isEmpty());
+		} finally {
+			SecurityContextHolder.clearContext();
+		}
+
+		verify(manager, times(1)).crosspost(any(), any(), any(), any(), any(), any(PropertyValues.class));
+		verify(manager, never()).canPost(notOwn);
 	}
 
 }

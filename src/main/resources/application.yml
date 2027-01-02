@@ -6,10 +6,6 @@ spring:
   main:
     allow-circular-references: true
 
-  data:
-    rest:
-      basePath: /api
-
   mail:
     host: ${SMTP_HOST}
     port: ${SMTP_PORT:587}

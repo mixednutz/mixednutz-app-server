@@ -35,6 +35,8 @@ import net.mixednutz.app.server.entity.ExternalFeedContent.TimelineType;
 import net.mixednutz.app.server.entity.ExternalFeedTimelineElement;
 import net.mixednutz.app.server.entity.ExternalFeeds.AbstractFeed;
 import net.mixednutz.app.server.entity.ExternalFeeds.Oauth1AuthenticatedFeed;
+import net.mixednutz.app.server.entity.Role;
+import net.mixednutz.app.server.entity.User;
 import net.mixednutz.app.server.entity.post.journal.Journal;
 import net.mixednutz.app.server.manager.ExternalFeedManager;
 
@@ -63,6 +65,8 @@ public class ScheduledCrossposterTest {
 	private ExternalFeedManager externalFeedManager;
 
 	private TransactionTemplate tx;
+	private User author;
+	private User someoneElse;
 	private AbstractFeed feed;
 	private ExternalFeedContent crosspost;
 	private Long journalId;
@@ -75,8 +79,12 @@ public class ScheduledCrossposterTest {
 
 		// What ExternalFeedManager.crosspost leaves behind: a saved CROSSPOST row
 		tx.executeWithoutResult(status -> {
+			author = persistUser("author", "ROLE_ADMIN");
+			someoneElse = persistUser("someoneelse", "ROLE_USER");
+
 			Oauth1AuthenticatedFeed f = new Oauth1AuthenticatedFeed();
 			f.setProviderId("bluesky");
+			f.setUser(author);
 			em.persist(f);
 			feed = f;
 
@@ -91,6 +99,8 @@ public class ScheduledCrossposterTest {
 			em.persist(crosspost);
 
 			Journal journal = new Journal();
+			journal.setAuthor(author);
+			journal.setAuthorId(author.getUserId());
 			em.persist(journal);
 			journalId = journal.getId();
 		});
@@ -114,6 +124,9 @@ public class ScheduledCrossposterTest {
 			}
 			em.remove(em.find(ExternalFeedTimelineElement.class, URI));
 			em.remove(em.find(Oauth1AuthenticatedFeed.class, feed.getFeedId()));
+			em.flush();
+			em.remove(em.find(User.class, author.getUserId()));
+			em.remove(em.find(User.class, someoneElse.getUserId()));
 		});
 	}
 
@@ -142,6 +155,49 @@ public class ScheduledCrossposterTest {
 
 		verify(externalFeedManager, never()).crosspost(any(AbstractFeed.class), any(), any(), any(), any(), anyMap());
 		assertEquals(Collections.emptySet(), crosspostUris());
+	}
+
+	@Test
+	public void sendsNothingToAFeedOfSomeoneElse() {
+		tx.executeWithoutResult(status -> em.find(Oauth1AuthenticatedFeed.class, feed.getFeedId())
+				.setUser(em.find(User.class, someoneElse.getUserId())));
+
+		tx.executeWithoutResult(status -> {
+			Journal journal = em.find(Journal.class, journalId);
+			crossposter.crosspostAfterCommit(em.find(Oauth1AuthenticatedFeed.class, feed.getFeedId()),
+					journal, "title", "https://example.com/post", null, null, Collections.emptyMap());
+		});
+
+		verify(externalFeedManager, never()).crosspost(any(AbstractFeed.class), any(), any(), any(), any(), anyMap());
+		assertEquals(Collections.emptySet(), crosspostUris());
+	}
+
+	@Test
+	public void sendsNothingForAMemberWhoMayNotPost() {
+		// They own the feed and wrote the post, but lack the role
+		tx.executeWithoutResult(status -> {
+			User member = em.find(User.class, someoneElse.getUserId());
+			em.find(Oauth1AuthenticatedFeed.class, feed.getFeedId()).setUser(member);
+			Journal journal = em.find(Journal.class, journalId);
+			journal.setAuthor(member);
+			journal.setAuthorId(member.getUserId());
+		});
+
+		tx.executeWithoutResult(status -> crossposter.crosspostAfterCommit(
+				em.find(Oauth1AuthenticatedFeed.class, feed.getFeedId()),
+				em.find(Journal.class, journalId), "title", "https://example.com/post",
+				null, null, Collections.emptyMap()));
+
+		verify(externalFeedManager, never()).crosspost(any(AbstractFeed.class), any(), any(), any(), any(), anyMap());
+	}
+
+	private User persistUser(String username, String role) {
+		User user = new User();
+		user.setUsername(username);
+		user.setPassword("x");
+		user.getRoles().add(new Role(user, role));
+		em.persist(user);
+		return user;
 	}
 
 	private Set<String> crosspostUris() {
